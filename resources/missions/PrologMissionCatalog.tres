@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="MissionCatalog" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/missions/MissionCatalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://scripts/missions/MissionDefinition.gd" id="2_mission"]
+
+[sub_resource type="Resource" id="Mission_warehouse"]
+script = ExtResource("2_mission")
+stage_id = 1
+mission_id = "warehouse_departure"
+title = "Berangkat dari gudang"
+objective = "Ambil tiga paket COD, selesaikan gangguan gudang, lalu gembok pintu dari luar."
+destination = "Gudang Ekspedisi"
+required_package_count = 3
+
+[sub_resource type="Resource" id="Mission_ratna"]
+script = ExtResource("2_mission")
+stage_id = 2
+mission_id = "bu_ratna_delivery"
+title = "Menuju Bu Ratna"
+objective = "Parkir di tepi jalan rumah No. 04, lalu ambil dua paket Bu Ratna dari jok motor."
+destination = "Bu Ratna"
+required_package_count = 2
+
+[sub_resource type="Resource" id="Mission_ratna_handover"]
+script = ExtResource("2_mission")
+stage_id = 3
+mission_id = "bu_ratna_handover"
+title = "Serahkan paket Bu Ratna"
+objective = "Ketuk pintu dan serahkan kedua paket kepada Bu Ratna."
+destination = "Bu Ratna"
+required_package_count = 2
+
+[sub_resource type="Resource" id="Mission_ronda"]
+script = ExtResource("2_mission")
+stage_id = 4
+mission_id = "sukamati_watchpost"
+title = "Selidiki rumah kosong"
+objective = "Periksa rumah kosong di samping pos ronda dan sorot sosok di atap dengan kamera HP."
+destination = "Pos Ronda"
+
+[sub_resource type="Resource" id="Mission_escape_route"]
+script = ExtResource("2_mission")
+stage_id = 5
+mission_id = "escape_to_old_house"
+title = "Lanjutkan perjalanan"
+objective = "Kembali ke motor dan tempuh jalur menuju rumah tua di ujung bukit."
+destination = "Rumah Tua"
+
+[sub_resource type="Resource" id="Mission_old_house"]
+script = ExtResource("2_mission")
+stage_id = 6
+mission_id = "old_house_escape"
+title = "Rumah di ujung bukit"
+objective = "Ambil paket merah, antar ke rumah tua, lalu lari ke jalan raya."
+destination = "Rumah Tua"
+required_package_count = 1
+
+[resource]
+script = ExtResource("1_catalog")
+missions = Array[Resource]([SubResource("Mission_warehouse"), SubResource("Mission_ratna"), SubResource("Mission_ratna_handover"), SubResource("Mission_ronda"), SubResource("Mission_escape_route"), SubResource("Mission_old_house")])
+delivery_destinations = PackedStringArray("Bu Ratna", "Pos Ronda", "Rumah Tua")
+warehouse_package_count = 3

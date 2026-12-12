@@ -1,0 +1,14 @@
+# Godot editor/import caches are regenerated when the project is opened.
+.godot/
+.mono/
+**/bin/
+**/obj/
+.vs/
+
+# Local builds, temporary logs and generated archives.
+/build/
+/dist/
+/exports/
+/release/
+*.log
+*.zip

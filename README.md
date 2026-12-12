@@ -1,0 +1,137 @@
+# Pengantar Malam: Rute Terlarang
+
+Prototipe horor orang pertama untuk Godot 4.7. Pemain mengantar paket dengan motor melewati desa berkabut, lalu menghadapi kejadian supernatural di sepanjang rute.
+
+Lingkungan, bangunan, properti, pencahayaan, dan efek visual dibuat secara prosedural sebagai greybox. Proyek tidak memerlukan model, tekstur, font, atau audio eksternal untuk dimainkan; aset asli dapat ditambahkan kemudian.
+
+## Menjalankan
+
+1. Buka `project.godot` dengan Godot 4.7.
+2. Jalankan proyek. Scene awal adalah `scenes/main/MainMenu.tscn`.
+3. Pilih **MULAI SHIFT** untuk memulai prolog.
+
+Renderer yang digunakan adalah **GL Compatibility**.
+
+## Kontrol
+
+| Tombol | Aksi |
+| --- | --- |
+| **WASD** | Bergerak saat berjalan kaki; saat mengendarai motor, W/S mengatur gas dan rem atau mundur, sedangkan A/D membelokkan stang. |
+| **Ctrl** | Berlari dengan kecepatan sedang saat berjalan kaki. |
+| **Shift** | Sprint saat berjalan kaki. |
+| **Mouse** | Melihat; gerakan mouse juga membelokkan stang saat mengendarai motor. |
+| **E** | Berinteraksi, mengambil atau menaruh paket, naik motor, dan turun saat motor bergerak pelan. |
+| **F** | Menyalakan atau mematikan senter. |
+| **Tab** atau **klik kanan** | Membuka atau menutup HP. HP tidak dapat dibuka saat motor dikendarai. |
+| **Klik kiri** | Memakai flash kamera HP saat HP terbuka. Flash memiliki waktu isi ulang. |
+| **Esc** | Membuka atau menutup menu jeda. |
+| **R** | Memulihkan motor ke posisi aman terakhir. |
+
+### Pemulihan motor
+
+Saat berjalan kaki, pemain harus berada dalam jarak 6 meter dari motor. Motor harus hampir berhenti (maksimal 0,8 m/s), tidak sedang dalam transisi atau cutscene, dan telah bergeser setidaknya 0,75 meter dari posisi aman terakhir. Motor yang jatuh di bawah Y = -8 saat dikendarai dipulihkan otomatis. Pemulihan tidak memperbaiki motor yang mogok.
+
+## Alur prolog
+
+Peta semi-terbuka memiliki jalan utama sepanjang sekitar 540 meter, permukiman di awal rute, lalu hutan berkabut menuju Rumah Tua. Rute dibuka bertahap mengikuti progres cerita.
+
+1. **Gudang:** ambil tiga paket—dua paket cokelat untuk Bu Ratna dan satu paket merah untuk Rumah Tua. Bawa paket satu per satu melewati pintu, muat ke motor, lalu selesaikan kejadian gudang.
+2. **Rumah Bu Ratna:** berkendara ke sekitar `(-30, 0, -180)`, turun dekat rumah No. 04, ambil dua paket cokelat dari motor, lalu ketuk pintu untuk menyerahkannya.
+3. **Pos Ronda:** berkendara ke sekitar `(10, 0, -340)`, periksa papan jalan dan pos ronda yang kosong, lalu buka HP dan tatap hantu di atap selama setengah detik. HP retak dan rute menuju Rumah Tua terbuka; tidak ada paket yang diserahkan di pos.
+4. **Rumah Tua:** berkendara ke sekitar `(12, 0, -480)`. Setelah motor mogok, ambil paket merah dari jok dan letakkan di meja ruang tamu. Tahan hantu dengan flash HP, dobrak pintu dapur tiga kali, lalu lari melalui jalan setapak berpagar hingga mencapai jalan raya.
+
+## Struktur proyek
+
+| Lokasi | Isi |
+| --- | --- |
+| `scenes/main/` | Menu utama dan wrapper permainan. |
+| `scenes/levels/` | Scene dunia prolog. |
+| `scenes/entities/` | Pemain, motor, hantu, dan properti interaktif. |
+| `scenes/ui/` | HP, menu jeda, dan layar ending. |
+| `scripts/autoload/GameManager.gd` | Sinyal UI, subtitle, HP, perpindahan level, dan state aplikasi. |
+| `scripts/autoload/MissionManager.gd` | Progres misi, rute paket, inventaris paket, dan transisi stage. |
+| `scripts/autoload/AudioManager.gd` | Pemutaran SFX, ambience, prioritas suara, dan fallback audio. |
+| `scripts/missions/` dan `resources/missions/` | Tipe `Resource` dan katalog konfigurasi misi prolog. |
+| `scripts/player/` | Kontrol pemain dan fisika motor; komponen visual POV berada di script terpisah. |
+| `scripts/systems/` | Builder per lokasi, visual/audio kendaraan, interaksi, cutscene, dan UI. |
+| `shaders/` | Shader langit malam, permukaan PSX, dan dithering. |
+| `assets/` | Lokasi opsional untuk model, tekstur, font, dan audio. |
+
+`PrologWorldController.gd` dan `NeighborhoodBuilder.gd` mengatur dunia dan jalan prosedural. `GreyboxLevel.gd` mengatur state cerita dan interaksi satu lokasi; `GreyboxLevelBuilder.gd` menyediakan geometri umum, sedangkan `GreyboxWarehouseBuilder.gd`, `GreyboxRatnaBuilder.gd`, `GreyboxVillageBuilder.gd`, dan `GreyboxOldHouseBuilder.gd` membangun lokasi masing-masing. `PrologRoadStop.gd` dan `CutsceneMotorMogok.gd` menangani titik kedatangan dan kejadian di rute.
+
+## Batas tanggung jawab sistem
+
+- `GameManager` menangani state aplikasi dan komunikasi ke UI. Audio serta progres misi tidak disimpan di singleton ini.
+- `MissionManager` menjadi pemilik state paket dan progres prolog. `PrologMissionCatalog.tres` menyimpan daftar tujuan, deskripsi, lokasi, dan kebutuhan paket; definisi stage dibaca lewat `MissionDefinition`.
+- `AudioManager` memiliki player SFX/ambience dan fallback audio prosedural. Sistem lain meminta suara lewat autoload ini.
+- `MotorController.gd` menangani input dan fisika kendaraan. `MotorAudioController.gd`, `MotorCargoVisuals.gd`, `MotorVisualEnhancer.gd`, dan `MotorFirstPersonView.gd` menangani audio atau tampilan tanpa mengambil alih collision motor.
+- Builder level berbagi fungsi geometri, tetapi isi empat area misi dipisahkan ke script lokasi. Callback interaksi tetap diarahkan ke `GreyboxLevel` sebagai pemilik event cerita.
+- Koneksi pemain, kamera, motor, dan NPC memakai grup atau referensi bertipe yang dicache; node-path lokal hanya dipakai untuk bagian scene yang memang dimiliki komponennya.
+
+## Visual dan kontrol motor
+
+`shaders/psx_night_sky.gdshader` membuat gradasi langit, bintang, bulan, dan pendar. Lampu, kabut, serta partikel juga dibuat dengan node Godot. Jalan dan tanah dibagi menjadi segmen agar pencahayaan lokal lebih stabil pada renderer Compatibility.
+
+Motor menggunakan kamera POV, pivot terpisah untuk stang dan roda depan, lampu depan yang mengikuti belokan, suspensi ringan, getaran, serta perubahan FOV berdasarkan kecepatan. Naik dan turun motor memakai transisi kamera. Kamera pemain, motor, dan cutscene memiliki jarak pandang 26 meter.
+
+## Mengganti aset
+
+Greybox tetap digunakan jika aset pengganti belum tersedia. Simpan aset opsional di lokasi berikut:
+
+- Model properti: `assets/models/props/NAMA_OBJEK.glb`
+- Model lingkungan: `assets/models/environment/NAMA_LEVEL_NAMA_OBJEK.glb`
+- Model hantu: `assets/models/characters/NAMA_HANTU.glb`
+- Tekstur lokal: `assets/textures/local_photos/NAMA_OBJEK.png`
+- Efek suara: `assets/audio/sfx/`
+- Musik dan ambience: `assets/audio/ambience/`
+
+Model motor dapat menggantikan visual di `scenes/entities/MotorHonda.tscn`. Pertahankan node `HeadPivot`, `StangPivot`, `SlotPaket`, dan `PosisiTurun` agar kamera, kontrol, lampu, dan paket tetap tersambung. Letakkan origin model dekat pusatnya dan gunakan skala meter. Jika model memiliki collider, hapus collider duplikat atau sesuaikan collider placeholder.
+
+## Pemeriksaan
+
+Impor resource proyek melalui editor Godot atau jalankan:
+
+```sh
+godot --headless --editor --import --path .
+```
+
+Folder `tests/` belum tersedia, jadi pemeriksaan otomatis statis dan smoke test belum dapat dijalankan dari proyek ini.
+
+
+## Pembaruan aset lingkungan dan audio
+
+Paket proyek ini menyertakan art pass tambahan untuk satu rute prolog. Gaya visual mengikuti **PSX low-poly rural horror**: permukaan kasar dan tileable, bangunan desa sederhana yang kaya detail siluet, cahaya praktis hangat, jalan aspal basah, dan kabut rendah. Detail dibuat sebagai geometri prosedural agar mudah diedit tanpa ketergantungan model eksternal.
+
+### Aset lingkungan
+
+- Jalan utama: aspal basah bertekstur, garis tepi, marka putus-putus, paku reflektor, tambalan, genangan, trotoar paving, bibir trotoar, saluran drainase dan kisi.
+- Infrastruktur: tiang listrik, kabel melengkung antar tiang, lampu jalan, laron, rambu gang, patok reflektor, serta kabut rendah di segmen hutan.
+- Permukiman: rumah warga beratap pelana dengan kusen, jendela, teras, pagar, pot, bangku dan lampu; warung Pak Darto; akses paving ke Rumah Tua.
+- Area misi: gudang dengan rak dan zona paket, rumah Bu Ratna dengan fasad dan interior, pos ronda dengan atap miring dan perlengkapan piket, serta Rumah Tua dengan balok kayu, jendela rusak, furnitur dan noda lembap.
+- Kendaraan dan karakter: detail visual motor (mesin, sirip pendingin, rangka, knalpot, lampu, sein, pelat, rak paket, hub, piringan rem dan jari-jari roda) serta siluet hantu low-poly berlapis.
+
+### Fitur eksplorasi tambahan
+
+- Rambu rute dan etalase warung dapat diperiksa dengan **E** saat pemain berjalan kaki.
+- Informasi rambu memberi petunjuk lokasi Bu Ratna, Pos Ronda dan Rumah Tua; interaksi ini tidak mengubah urutan progres prolog.
+- Ambience malam, dengung neon gudang, radio TV samar, detak jam dan mesin motor tersedia sebagai loop audio orisinal. Efek langkah, ketukan, pintu, flash kamera, notifikasi, scan, dan sting atmosfer juga disertakan.
+
+### Lokasi aset dan sumber
+
+| Lokasi | Konten |
+| --- | --- |
+| `assets/textures/world/` | Delapan tekstur prosedural 256 × 256: aspal basah, beton tua, seng berkarat, tanah berumput, plester berlumut, paving, genteng tanah liat dan kayu lapuk. |
+| `assets/audio/ambience/` | `malam_jangkrik.ogg`, `dengung_neon.ogg`, `radio_tv.ogg`, `detak_jam.ogg`, `mesin_motor_loop.ogg`. |
+| `assets/audio/sfx/` | Efek langkah, ketukan, pintu, flash, notifikasi, scan dan stinger. |
+| `scripts/systems/NeighborhoodBuilder.gd` | Jalan, permukiman, warung, kabel, rambu, kabut dan interaksi lingkungan. |
+| `scripts/systems/GreyboxLevel.gd` | State, event, dan interaksi area misi. |
+| `scripts/systems/Greybox*Builder.gd` | Geometri bersama dan pembangun khusus gudang, rumah Bu Ratna, desa, serta Rumah Tua. |
+| `scripts/systems/MotorCargoVisuals.gd` | Visual paket COD yang ditampilkan pada rak motor. |
+| `scripts/systems/MotorVisualEnhancer.gd` | Geometri dekoratif motor; tidak mengubah fisika atau node gameplay. |
+| `assets/` | Tekstur dan audio yang dipakai game. |
+
+Tekstur dan audio orisinal yang dipakai game tersimpan di `assets/`; proyek tidak memakai paket komersial, suara berlisensi pihak ketiga, atau musik/voice-over eksternal. Model GLB yang disebut sebagai slot opsional tidak disertakan; bila file tersebut belum tersedia, game tetap memakai geometri prosedural di dalam GDScript.
+
+### Kompatibilitas
+
+Nama node gameplay seperti `HeadPivot`, `StangPivot`, `LampuDepan`, `SlotPaket`, `PosisiTurun`, node pintu, ID paket, trigger, raycast dan checkpoint dipertahankan. `MotorVisualEnhancer.gd` hanya menambah anak visual tanpa collider baru. Rambu/etalase menggunakan collision layer interaksi terpisah agar tidak menjadi penghalang gerak pemain.
