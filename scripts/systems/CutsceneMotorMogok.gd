@@ -23,7 +23,7 @@ func _ready() -> void:
 
 
 func _on_body_entered(body: Node3D) -> void:
-	if sudah_diputar or body.name != "MotorHonda":
+	if sudah_diputar or not body.is_in_group("motor_vehicle"):
 		return
 	if MissionManager.prolog_progress < 5 or MissionManager.get_tujuan_aktif() != "Rumah Tua" or body.get("sedang_dikendarai") != true:
 		return
@@ -39,6 +39,8 @@ func _jalankan_cutscene_mogok(motor: CharacterBody3D) -> void:
 	var current_token: int = _cutscene_token
 	motor.set("sedang_cutscene_jalan", true)
 	motor.set("kecepatan_saat_ini", 0.0)
+	if motor.has_method("stop_engine_audio"):
+		motor.call("stop_engine_audio")
 	var tween_motor: Tween = create_tween()
 	tween_motor.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween_motor.tween_property(motor, "global_position", titik_berhenti.global_position, 1.4)

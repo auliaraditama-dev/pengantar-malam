@@ -30,9 +30,6 @@ var sudut_stang: float = 0.0
 var pitch_kepala: float = -0.22
 var pemain_ref: CharacterBody3D
 
-var _waktu_getar: float = 0.0
-var _suspensi_offset: float = 0.0
-var _suspensi_kecepatan: float = 0.0
 var _player_process_mode_before_mount: Node.ProcessMode = Node.PROCESS_MODE_INHERIT
 var _mount_interaction_lock: float = 0.0
 var _transition_serial: int = 0
@@ -50,11 +47,7 @@ var _first_person_view: Node3D
 @onready var head_pivot: Node3D = $HeadPivot
 @onready var motor_cam: Camera3D = $HeadPivot/MotorCamera
 @onready var visual_motor: Node3D = $VisualMotor
-@onready var stang_pivot: Node3D = $VisualMotor/StangPivot
 @onready var posisi_turun: Marker3D = $PosisiTurun
-@onready var lampu_depan: SpotLight3D = $VisualMotor/StangPivot/LampuDepan
-@onready var roda_depan: MeshInstance3D = $VisualMotor/StangPivot/RodaDepan
-@onready var roda_belakang: MeshInstance3D = $VisualMotor/RodaBelakang
 @onready var _motor_audio: Node = $MotorAudio
 @onready var _cargo_visuals: Node = $VisualMotor/SlotPaket
 
@@ -74,8 +67,6 @@ func _ready() -> void:
 	_first_person_view.call("set_riding_visible", false)
 	head_pivot.position = POSISI_KEPALA_DEFAULT
 	head_pivot.rotation = Vector3(pitch_kepala, 0.0, 0.0)
-	lampu_depan.light_energy = 3.5
-	lampu_depan.spot_range = 22.0
 	_last_safe_transform = global_transform
 	_sync_cargo_display()
 	_rider_visual = CHARACTER_FACTORY.create_rider(visual_motor, 3)
@@ -210,7 +201,6 @@ func _taruhkan_paket_ke_motor() -> void:
 		return
 	if not MissionManager.muat_paket_gudang_ke_motor():
 		return
-	MissionManager.siap_keluar_gudang = MissionManager.paket_terscan >= MissionManager.total_paket_gudang
 	AudioManager.play_sfx("scan_beep.wav")
 	_sync_cargo_display()
 	if MissionManager.paket_terscan < MissionManager.total_paket_gudang:
@@ -234,6 +224,15 @@ func _coba_buka_rute_prolog() -> void:
 func _sync_cargo_display() -> void:
 	if is_instance_valid(_cargo_visuals):
 		_cargo_visuals.call("sync_from_mission")
+
+
+func sync_cargo_display() -> void:
+	_sync_cargo_display()
+
+
+func stop_engine_audio() -> void:
+	if is_instance_valid(_motor_audio):
+		_motor_audio.call("stop_engine")
 
 func naik_motor(player: CharacterBody3D) -> void:
 	if has_meta("motor_mogok"):
@@ -338,8 +337,7 @@ func _selesaikan_turun_motor(serial: int, posisi: Vector3, target_yaw: float) ->
 	kecepatan_saat_ini = 0.0
 	velocity = Vector3.ZERO
 	motor_cam.current = false
-	visual_motor.position.y = 0.0
-	visual_motor.rotation = Vector3.ZERO
+	visual_motor.call("reset_ride_pose")
 	head_pivot.position = POSISI_KEPALA_DEFAULT
 	head_pivot.rotation = Vector3(-0.1, 0.0, 0.0)
 	if is_instance_valid(_rider_visual):
@@ -410,8 +408,7 @@ func _physics_process(delta: float) -> void:
 		GameManager.tampilkan_subtitle("Motor dipulihkan ke posisi aman.", 2.5)
 		return
 	if sedang_cutscene_jalan:
-		_waktu_getar += dt * (22.0 + absf(kecepatan_saat_ini) * 2.2)
-		visual_motor.position.y = sin(_waktu_getar) * 0.008
+		visual_motor.call("update_cutscene_pose", dt, kecepatan_saat_ini)
 		_sync_motor_camera_to_rider_head()
 		return
 	if Input.is_action_just_pressed("interact"):
@@ -453,26 +450,14 @@ func _physics_process(delta: float) -> void:
 		var forward_reverse: float = 1.0 if kecepatan_saat_ini >= 0.0 else -1.0
 		rotate_y(sudut_stang * kecepatan_belok_motor * speed_ratio * forward_reverse * dt)
 
-	stang_pivot.rotation.y = lerp_angle(stang_pivot.rotation.y, sudut_stang, clampf(14.0 * dt, 0.0, 1.0))
 	var lean_target: float = sudut_stang * 0.42 * speed_ratio
-	visual_motor.rotation.z = lerpf(visual_motor.rotation.z, lean_target, clampf(7.0 * dt, 0.0, 1.0))
-	visual_motor.rotation.x = lerpf(visual_motor.rotation.x, pitch_suspensi, clampf(6.0 * dt, 0.0, 1.0))
-	var suspension_target: float = pitch_suspensi * 0.55
-	var suspension_acceleration: float = (suspension_target - _suspensi_offset) * 42.0 - _suspensi_kecepatan * 9.0
-	_suspensi_kecepatan += suspension_acceleration * dt
-	_suspensi_offset = clampf(_suspensi_offset + _suspensi_kecepatan * dt, -0.06, 0.04)
-	_waktu_getar += dt * (18.0 + absf(kecepatan_saat_ini) * 2.2)
-	var vibration: float = sin(_waktu_getar) * (0.005 + speed_ratio * 0.012)
-	visual_motor.position.y = _suspensi_offset + vibration
+	visual_motor.call("update_ride_pose", sudut_stang, pitch_suspensi, kecepatan_saat_ini, speed_ratio, dt)
 	head_pivot.rotation.x = lerpf(head_pivot.rotation.x, pitch_kepala + pitch_suspensi * 0.6, clampf(10.0 * dt, 0.0, 1.0))
 	head_pivot.rotation.y = lerp_angle(head_pivot.rotation.y, sudut_stang * 0.32, clampf(8.0 * dt, 0.0, 1.0))
 	head_pivot.rotation.z = lerpf(head_pivot.rotation.z, lean_target * 0.45, clampf(7.0 * dt, 0.0, 1.0))
 	motor_cam.fov = lerpf(motor_cam.fov, 72.0 + speed_ratio * 7.0, clampf(5.0 * dt, 0.0, 1.0))
 	if is_instance_valid(_motor_audio):
 		_motor_audio.call("update_engine_speed", speed_ratio)
-	roda_depan.rotation.x -= kecepatan_saat_ini * dt / 0.28
-	roda_belakang.rotation.x -= kecepatan_saat_ini * dt / 0.28
-
 	var forward: Vector3 = -global_basis.z
 	var next_z: float = global_position.z + forward.z * kecepatan_saat_ini * dt
 	var world_node: Node = get_parent()
@@ -527,8 +512,7 @@ func _recover_to_last_safe_transform() -> void:
 	_gate_warning_active = false
 	_reset_cooldown = 2.5
 	if is_instance_valid(visual_motor):
-		visual_motor.position = Vector3.ZERO
-		visual_motor.rotation = Vector3.ZERO
+		visual_motor.call("reset_ride_pose")
 	if is_instance_valid(head_pivot) and sedang_dikendarai:
 		head_pivot.position = POSISI_KEPALA_DEFAULT
 		head_pivot.rotation = Vector3(pitch_kepala, 0.0, 0.0)

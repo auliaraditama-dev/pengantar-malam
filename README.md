@@ -51,7 +51,7 @@ Peta semi-terbuka memiliki jalan utama sepanjang sekitar 540 meter, permukiman d
 | `scripts/autoload/GameManager.gd` | Sinyal UI, subtitle, HP, perpindahan level, dan state aplikasi. |
 | `scripts/autoload/MissionManager.gd` | Progres misi, rute paket, inventaris paket, dan transisi stage. |
 | `scripts/autoload/AudioManager.gd` | Pemutaran SFX, ambience, prioritas suara, dan fallback audio. |
-| `scripts/missions/` dan `resources/missions/` | Tipe `Resource` dan katalog konfigurasi misi prolog. |
+| `scripts/missions/` dan `resources/missions/` | Resource konfigurasi stage, manifest paket, jumlah dan ID paket wajib, serta syarat pembukaan tujuan. |
 | `scripts/player/` | Kontrol pemain dan fisika motor; komponen visual POV berada di script terpisah. |
 | `scripts/systems/` | Builder per lokasi, visual/audio kendaraan, interaksi, cutscene, dan UI. |
 | `shaders/` | Shader langit malam, permukaan PSX, dan dithering. |
@@ -62,9 +62,9 @@ Peta semi-terbuka memiliki jalan utama sepanjang sekitar 540 meter, permukiman d
 ## Batas tanggung jawab sistem
 
 - `GameManager` menangani state aplikasi dan komunikasi ke UI. Audio serta progres misi tidak disimpan di singleton ini.
-- `MissionManager` menjadi pemilik state paket dan progres prolog. `PrologMissionCatalog.tres` menyimpan daftar tujuan, deskripsi, lokasi, dan kebutuhan paket; definisi stage dibaca lewat `MissionDefinition`.
-- `AudioManager` memiliki player SFX/ambience dan fallback audio prosedural. Sistem lain meminta suara lewat autoload ini.
-- `MotorController.gd` menangani input dan fisika kendaraan. `MotorAudioController.gd`, `MotorCargoVisuals.gd`, `MotorVisualEnhancer.gd`, dan `MotorFirstPersonView.gd` menangani audio atau tampilan tanpa mengambil alih collision motor.
+- `MissionManager` menjadi pemilik state paket, checkpoint, dan progres prolog. Perpindahan stage hanya menerima tahap berikutnya yang terdaftar. `PrologMissionCatalog.tres` menyimpan definisi stage dan manifest paket, lalu diperiksa saat manager aktif.
+- `AudioManager` memiliki player SFX/ambience, prioritas suara, dan fallback audio prosedural. `MotorAudioController` memutar mesin melalui player terpisah supaya ambience dunia tetap berjalan sendiri.
+- `MotorController.gd` menangani input, fisika, kamera berkendara, dan transisi naik/turun. `MotorAudioController.gd`, `MotorCargoVisuals.gd`, `MotorVisualEnhancer.gd`, dan `MotorFirstPersonView.gd` menangani audio serta animasi visual tanpa mengambil alih collision motor.
 - Builder level berbagi fungsi geometri, tetapi isi empat area misi dipisahkan ke script lokasi. Callback interaksi tetap diarahkan ke `GreyboxLevel` sebagai pemilik event cerita.
 - Koneksi pemain, kamera, motor, dan NPC memakai grup atau referensi bertipe yang dicache; node-path lokal hanya dipakai untuk bagian scene yang memang dimiliki komponennya.
 

@@ -15,7 +15,7 @@ func _on_body_entered(body: Node3D) -> void:
 	var world: Node = get_parent()
 	if not is_instance_valid(world) or not world.has_method("_on_road_stop_entered"):
 		return
-	var is_motor: bool = body.name == "MotorHonda"
+	var is_motor: bool = body.is_in_group("motor_vehicle")
 	var is_player: bool = body.is_in_group("player")
 	if not is_motor and not is_player:
 		return

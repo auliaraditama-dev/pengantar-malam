@@ -150,7 +150,7 @@ static func create_humanoid(
 
 static func create_rider(parent: Node3D, visual_layer: int = 3) -> Node3D:
 	var rider: Node3D = create_humanoid(parent, "RakaPengendara", Color("#26313b"), Color("#b98768"), Color("#211d1c"), Color("#d7b77b"), false, visual_layer, 1.0, false)
-	var head: Node3D = rider.get_node("Rig/TorsoPivot/HeadPivot") as Node3D
+	var head: Node3D = rider.call("get_head_pivot") as Node3D
 	var helmet := _material(Color("#202b34"), 0.65)
 	var visor := _material(Color("#61727b"), 0.42, 0.35)
 	_add_sphere(head, "HelmPengendara", Vector3(0.0, 0.035, 0.01), 0.225, 0.28, helmet, Vector3(1.08, 0.74, 1.0))

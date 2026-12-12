@@ -126,6 +126,10 @@ func get_head_pivot() -> Node3D:
 	return head
 
 
+func get_torso_pivot() -> Node3D:
+	return torso
+
+
 func _process(delta: float) -> void:
 	_clock += delta
 	_update_player_reaction()

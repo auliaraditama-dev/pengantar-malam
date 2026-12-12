@@ -14,7 +14,7 @@ var _palang_rumah: StaticBody3D
 
 
 func _ready() -> void:
-	MissionManager.prolog_mode = true
+	MissionManager.start_prolog()
 	AudioManager.set_ambience("malam_jangkrik.ogg")
 	if not MissionManager.prolog_stage_completed.is_connected(_on_prolog_stage_completed):
 		MissionManager.prolog_stage_completed.connect(_on_prolog_stage_completed)
@@ -316,21 +316,8 @@ func _restore_checkpoint() -> void:
 
 	match MissionManager.prolog_progress:
 		0:
-			MissionManager.paket_terscan = 0
-			MissionManager.paket_di_motor.clear()
-			MissionManager.paket_di_tangan_data.clear()
-			MissionManager.indeks_tujuan = 0
-			MissionManager.sedang_bawa_paket = false
-			MissionManager.nama_paket_di_tangan = ""
-			MissionManager.paket_dari_gudang_di_tangan = false
-			MissionManager.warna_paket_di_tangan = Color("#9c7a54")
-			MissionManager.gudang_sudah_digembok = false
-			MissionManager.paket_tujuan_siap = false
-			MissionManager.siap_keluar_gudang = false
-			MissionManager.jumpscare_gudang_selesai = false
-			MissionManager.pos_ronda_event_selesai = false
-			MissionManager.set_meta("paket_di_tangan_nama", "")
-			motor.call("_sync_cargo_display")
+			MissionManager.restore_checkpoint_mission_state(0)
+			motor.call("sync_cargo_display")
 			player.global_position = zona_gudang.to_global(Vector3(0.0, 0.0, 2.4))
 			player.global_rotation = Vector3(0.0, PI, 0.0)
 			zona_gudang.call("activate")
@@ -355,14 +342,9 @@ func _restore_checkpoint() -> void:
 		_:
 			motor.global_position = zona_rumah.to_global(Vector3(0.0, 0.0, 11.2))
 			motor.set_meta("motor_mogok", true)
-			MissionManager.indeks_tujuan = 2
-			MissionManager.sedang_bawa_paket = false
-			MissionManager.nama_paket_di_tangan = ""
-			MissionManager.paket_dari_gudang_di_tangan = false
-			MissionManager.paket_di_tangan_data.clear()
-			MissionManager.set_meta("paket_di_tangan_nama", "")
-			MissionManager.paket_tujuan_siap = false
-			motor.call("_sync_cargo_display")
+			MissionManager.restore_checkpoint_mission_state(6)
+			motor.call("sync_cargo_display")
+			MissionManager.buka_tujuan_paket()
 			player.global_position = zona_rumah.to_global(Vector3(-0.8, 0.0, 10.9))
 			player.global_rotation = Vector3.ZERO
 			zona_rumah.call("activate")
@@ -374,7 +356,6 @@ func _place_player_by_motor() -> void:
 
 
 func _on_prolog_stage_completed(stage: int) -> void:
-	MissionManager.prolog_progress = maxi(MissionManager.prolog_progress, stage)
 	match stage:
 		1:
 			zona_gudang.call("deactivate")

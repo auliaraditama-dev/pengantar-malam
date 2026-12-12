@@ -91,6 +91,10 @@ func _update_compass() -> void:
 		return
 	var cooldown_remaining: float = GameManager.get_flash_cooldown_remaining()
 	var cooldown_text: String = "SIAP" if cooldown_remaining <= 0.0 else "%.1fs" % cooldown_remaining
+	var active_mission: MissionDefinition = MissionManager.get_active_mission_definition()
+	var mission_text: String = "MISI SELESAI"
+	if active_mission != null:
+		mission_text = "%s\n%s" % [active_mission.title, active_mission.objective]
 	var destination: String = MissionManager.get_tujuan_aktif()
 	var target_position: Vector3
 	var destination_label: String
@@ -105,7 +109,7 @@ func _update_compass() -> void:
 			destination_label = "RUMAH UJUNG BUKIT"
 			target_position = Vector3(12.0, 0.0, -468.8)
 		_:
-			compass_label.text = "KOMPAS  |  TIDAK ADA TUJUAN AKTIF\nFLASH %s" % cooldown_text
+			compass_label.text = "%s\nKOMPAS  |  TIDAK ADA TUJUAN AKTIF\nFLASH %s" % [mission_text, cooldown_text]
 			return
 
 	var motor: Node3D = get_tree().get_first_node_in_group("motor_vehicle") as Node3D
@@ -127,7 +131,7 @@ func _update_compass() -> void:
 		direction = "KIRI"
 	elif degrees > 22.5:
 		direction = "KANAN"
-	compass_label.text = "TUJUAN: %s  |  %.0f m\nARAH %s  |  FLASH %s" % [destination_label, distance, direction, cooldown_text]
+	compass_label.text = "%s\nTUJUAN: %s  |  %.0f m\nARAH %s  |  FLASH %s" % [mission_text, destination_label, distance, direction, cooldown_text]
 
 
 func _apply_phone_theme() -> void:

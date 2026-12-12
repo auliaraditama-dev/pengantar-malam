@@ -130,7 +130,7 @@ func _build_bu_ratna_zone() -> void:
 	bu_ratna.add_to_group("npc_bu_ratna")
 	bu_ratna.position = Vector3(2.25, 0.0, -0.55)
 	bu_ratna.rotation.y = deg_to_rad(-90.0)
-	var ratna_torso: Node3D = bu_ratna.get_node("Rig/TorsoPivot") as Node3D
+	var ratna_torso: Node3D = bu_ratna.call("get_torso_pivot") as Node3D
 	_make_visual_box("CelemekBuRatna", Vector3(0.0, 0.2, -0.18), Vector3(0.34, 0.48, 0.035), Color("#55473a"), ratna_torso)
 	_make_visual_box("SakuCelemekBuRatna", Vector3(0.0, 0.15, -0.204), Vector3(0.18, 0.12, 0.018), Color("#b39b76"), ratna_torso)
 	var bu_ratna_name := Label3D.new()

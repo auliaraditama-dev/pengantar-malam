@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="MissionCatalog" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="MissionCatalog" load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/missions/MissionCatalog.gd" id="1_catalog"]
 [ext_resource type="Script" path="res://scripts/missions/MissionDefinition.gd" id="2_mission"]
+[ext_resource type="Script" path="res://scripts/missions/DeliveryPackageDefinition.gd" id="3_package"]
 
 [sub_resource type="Resource" id="Mission_warehouse"]
 script = ExtResource("2_mission")
@@ -11,6 +12,7 @@ title = "Berangkat dari gudang"
 objective = "Ambil tiga paket COD, selesaikan gangguan gudang, lalu gembok pintu dari luar."
 destination = "Gudang Ekspedisi"
 required_package_count = 3
+required_package_ids = Array[String](["paket_1", "paket_2", "paket_3"])
 
 [sub_resource type="Resource" id="Mission_ratna"]
 script = ExtResource("2_mission")
@@ -29,6 +31,8 @@ title = "Serahkan paket Bu Ratna"
 objective = "Ketuk pintu dan serahkan kedua paket kepada Bu Ratna."
 destination = "Bu Ratna"
 required_package_count = 2
+required_package_ids = Array[String](["paket_1", "paket_2"])
+unlock_after_stage = 1
 
 [sub_resource type="Resource" id="Mission_ronda"]
 script = ExtResource("2_mission")
@@ -54,9 +58,32 @@ title = "Rumah di ujung bukit"
 objective = "Ambil paket merah, antar ke rumah tua, lalu lari ke jalan raya."
 destination = "Rumah Tua"
 required_package_count = 1
+required_package_ids = Array[String](["paket_3"])
+unlock_after_stage = 6
+
+[sub_resource type="Resource" id="Package_bu_ratna_1"]
+script = ExtResource("3_package")
+package_id = "paket_1"
+destination = "Bu Ratna"
+display_color = Color(0.611765, 0.478431, 0.329412, 1)
+cargo_slot = 0
+
+[sub_resource type="Resource" id="Package_bu_ratna_2"]
+script = ExtResource("3_package")
+package_id = "paket_2"
+destination = "Bu Ratna"
+display_color = Color(0.611765, 0.478431, 0.329412, 1)
+cargo_slot = 1
+
+[sub_resource type="Resource" id="Package_rumah_tua"]
+script = ExtResource("3_package")
+package_id = "paket_3"
+destination = "Rumah Tua"
+display_color = Color(0.560784, 0.141176, 0.141176, 1)
+cargo_slot = 2
 
 [resource]
 script = ExtResource("1_catalog")
 missions = Array[Resource]([SubResource("Mission_warehouse"), SubResource("Mission_ratna"), SubResource("Mission_ratna_handover"), SubResource("Mission_ronda"), SubResource("Mission_escape_route"), SubResource("Mission_old_house")])
+package_manifest = Array[Resource]([SubResource("Package_bu_ratna_1"), SubResource("Package_bu_ratna_2"), SubResource("Package_rumah_tua")])
 delivery_destinations = PackedStringArray("Bu Ratna", "Pos Ronda", "Rumah Tua")
-warehouse_package_count = 3

@@ -11,6 +11,8 @@ var _fallback_stream_cache: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if not GameManager.game_reset.is_connected(stop_all):
+		GameManager.game_reset.connect(stop_all)
 	_ambience_player = AudioStreamPlayer.new()
 	_ambience_player.name = "AmbiencePlayer"
 	add_child(_ambience_player)
@@ -25,6 +27,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(GameManager) and GameManager.game_reset.is_connected(stop_all):
+		GameManager.game_reset.disconnect(stop_all)
 	stop_all()
 	_fallback_stream_cache.clear()
 

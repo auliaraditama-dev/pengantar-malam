@@ -179,7 +179,7 @@ func _lock_warehouse_from_interaction() -> void:
 		GameManager.tampilkan_subtitle("Selesaikan dulu kejadian di lorong rak.", 3.0)
 		return
 	_warehouse_door_locked = true
-	MissionManager.gudang_sudah_digembok = true
+	MissionManager.mark_warehouse_door_locked()
 	if is_instance_valid(_warehouse_lock_prop):
 		_warehouse_lock_prop.collision_layer = 0
 		_warehouse_lock_prop.collision_mask = 0
@@ -267,10 +267,10 @@ func _on_prop_interacted(prop: StaticBody3D) -> void:
 				else:
 					if MissionManager.paket_terscan >= MissionManager.total_paket_gudang:
 						return
-					MissionManager.paket_terscan += 1
+					var scanned_count: int = MissionManager.record_warehouse_scan()
 					AudioManager.play_sfx("scan_beep.wav")
 					var scan_text := ""
-					match MissionManager.paket_terscan:
+					match scanned_count:
 						1:
 							scan_text = "Satu... alamat Gang Haji Somad."
 						2:
@@ -279,8 +279,7 @@ func _on_prop_interacted(prop: StaticBody3D) -> void:
 							scan_text = "Paket merah terakhir... selesai juga."
 					GameManager.tampilkan_subtitle(scan_text, 2.5)
 					prop.queue_free()
-					if MissionManager.paket_terscan == MissionManager.total_paket_gudang:
-						MissionManager.siap_keluar_gudang = true
+					if scanned_count == MissionManager.total_paket_gudang:
 						ghost.visible = true
 						ghost.call("_set_visual_layers", 1)
 						_scare_zone.monitoring = true
@@ -384,7 +383,7 @@ func _on_warehouse_scare(body: Node3D) -> void:
 		return
 	_act1_scare_done = true
 	if prolog_mode:
-		MissionManager.jumpscare_gudang_selesai = true
+		MissionManager.mark_warehouse_scare_complete()
 	ghost.visible = false
 	GameManager.picu_jumpscare_layar(0.35)
 	GameManager.tampilkan_subtitle("Anjir... tikus kali ya? Besar banget suaranya. Buruan taruh paket ke motor deh.", 3.5)

@@ -1,7 +1,7 @@
 extends Node3D
 
-## Additional visual-only pieces for the existing motorcycle.
-## This script never changes physics, collision, steering, camera or package markers.
+## Visual model and ride animation for the motorcycle.
+## This component never changes the vehicle's physics body or collision shapes.
 
 var _paint_red: StandardMaterial3D
 var _metal: StandardMaterial3D
@@ -10,19 +10,54 @@ var _rubber: StandardMaterial3D
 var _lamp_warm: StandardMaterial3D
 var _lamp_red: StandardMaterial3D
 var _indicator: StandardMaterial3D
+var _suspension_offset: float = 0.0
+var _suspension_velocity: float = 0.0
+var _ride_time: float = 0.0
 
 @onready var _steering: Node3D = $StangPivot
 @onready var _front_wheel: MeshInstance3D = $StangPivot/RodaDepan
 @onready var _rear_wheel: MeshInstance3D = $RodaBelakang
+@onready var _front_light: SpotLight3D = $StangPivot/LampuDepan
 
 
 func _ready() -> void:
+	_front_light.light_energy = 3.5
+	_front_light.spot_range = 22.0
 	_create_materials()
 	_build_engine_and_frame()
 	_build_front_details()
 	_build_rear_details()
 	_build_wheel_details(_rear_wheel)
 	_build_wheel_details(_front_wheel)
+
+
+func update_ride_pose(steering_angle: float, suspension_pitch: float, speed: float, speed_ratio: float, delta: float) -> void:
+	var dt: float = clampf(delta, 0.0, 0.05)
+	_steering.rotation.y = lerp_angle(_steering.rotation.y, steering_angle, clampf(14.0 * dt, 0.0, 1.0))
+	var lean_target: float = steering_angle * 0.42 * speed_ratio
+	rotation.z = lerpf(rotation.z, lean_target, clampf(7.0 * dt, 0.0, 1.0))
+	rotation.x = lerpf(rotation.x, suspension_pitch, clampf(6.0 * dt, 0.0, 1.0))
+	var suspension_target: float = suspension_pitch * 0.55
+	var suspension_acceleration: float = (suspension_target - _suspension_offset) * 42.0 - _suspension_velocity * 9.0
+	_suspension_velocity += suspension_acceleration * dt
+	_suspension_offset = clampf(_suspension_offset + _suspension_velocity * dt, -0.06, 0.04)
+	_ride_time += dt * (18.0 + absf(speed) * 2.2)
+	position.y = _suspension_offset + sin(_ride_time) * (0.005 + speed_ratio * 0.012)
+	_front_wheel.rotation.x -= speed * dt / 0.28
+	_rear_wheel.rotation.x -= speed * dt / 0.28
+
+
+func update_cutscene_pose(delta: float, speed: float) -> void:
+	_ride_time += clampf(delta, 0.0, 0.05) * (22.0 + absf(speed) * 2.2)
+	position.y = sin(_ride_time) * 0.008
+
+
+func reset_ride_pose() -> void:
+	position = Vector3.ZERO
+	rotation = Vector3.ZERO
+	_suspension_offset = 0.0
+	_suspension_velocity = 0.0
+	_steering.rotation = Vector3.ZERO
 
 
 func _create_materials() -> void:

@@ -41,7 +41,6 @@ func reset_semua_progres() -> void:
 	_ending_started = false
 	_phone_flash_hint_cooldown = 0.0
 	_subtitle_token += 1
-	AudioManager.stop_all()
 	phone_open_changed.emit(false)
 	phone_crack_requested.emit(false)
 	interaction_prompt_requested.emit("")
