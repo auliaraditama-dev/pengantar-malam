@@ -117,13 +117,13 @@ func _build_village() -> void:
 	_make_visual_box("SandalKananPos", Vector3(2.34, 0.12, 2.4), Vector3(0.22, 0.08, 0.42), Color("#24272a"))
 	_make_light(Vector3(0, 2.6, 1.0), 0.75, Color(0.45, 0.62, 0.78), 12.0)
 
-	_ghost_atap = GHOST_SCENE.instantiate() as CharacterBody3D
-	_ghost_atap.name = "GhostAtap"
-	_ghost_atap.position = Vector3(4.65, 3.86, -4.55)
-	add_child(_ghost_atap)
-	_ghost_atap.visible = true
-	_ghost_atap.call("_set_visual_layers", 2)
-	_ghost_atap.set_physics_process(false)
+	roof_ghost = GHOST_SCENE.instantiate() as CharacterBody3D
+	roof_ghost.name = "GhostAtap"
+	roof_ghost.position = Vector3(4.65, 3.86, -4.55)
+	add_child(roof_ghost)
+	roof_ghost.visible = true
+	roof_ghost.call("_set_visual_layers", 2)
+	roof_ghost.set_physics_process(false)
 
 
 func _build_abandoned_village_house() -> void:

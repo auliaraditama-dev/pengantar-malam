@@ -17,21 +17,20 @@ var level_owner: Node3D
 var act_id: int = 1
 var prolog_mode: bool = false
 var ghost: CharacterBody3D
-var _ghost_atap: CharacterBody3D
-var _scare_zone: Area3D
-var _paket_merah_meja: StaticBody3D
-var _old_gate_body: StaticBody3D
-var _old_front_door_pivot: Node3D
-var _warehouse_door_left: StaticBody3D
-var _warehouse_door_right: StaticBody3D
-var _warehouse_lock_prop: StaticBody3D
-var _warehouse_lock_visual: Node3D
-var _zona_jalan_belakang: Area3D
+var roof_ghost: CharacterBody3D
+var warehouse_scare_zone: Area3D
+var old_house_package_on_table: StaticBody3D
+var old_gate: StaticBody3D
+var old_front_door_pivot: Node3D
+var warehouse_door_left: StaticBody3D
+var warehouse_door_right: StaticBody3D
+var warehouse_lock_prop: StaticBody3D
+var warehouse_lock_visual: Node3D
 var _old_house_model_shell_visuals: Array[MeshInstance3D] = []
 
 
-func build_for_act(owner: Node3D, requested_act_id: int, is_prolog: bool) -> void:
-	level_owner = owner
+func build_for_act(level_root: Node3D, requested_act_id: int, is_prolog: bool) -> void:
+	level_owner = level_root
 	act_id = requested_act_id
 	prolog_mode = is_prolog
 	if not prolog_mode:

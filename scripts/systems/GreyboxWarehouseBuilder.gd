@@ -101,8 +101,8 @@ func _build_warehouse() -> void:
 
 	# Trigger jumpscare ditaruh di jalur pulang menuju pintu depan (+Z = 2.0)
 	var z_scare := 2.0 if prolog_mode else -2.8
-	_scare_zone = _make_zone("TriggerJumpscare1", Vector3(0, 1, z_scare), Vector3(2.6, 2.5, 0.7), Callable(level_owner, "_on_warehouse_scare"))
-	_scare_zone.monitoring = false
+	warehouse_scare_zone = _make_zone("TriggerJumpscare1", Vector3(0, 1, z_scare), Vector3(2.6, 2.5, 0.7), Callable(level_owner, "_on_warehouse_scare"))
+	warehouse_scare_zone.monitoring = false
 	_make_box("PapanNamaGudang", Vector3(0, 3.25, 3.61), Vector3(2.55, 0.5, 0.09), Color("#17191e"), false)
 	for bracket_x: float in [-0.72, 0.72]:
 		_make_visual_box("BraketPapanNamaGudang_%s" % bracket_x, Vector3(bracket_x, 3.25, 3.82), Vector3(0.12, 0.12, 0.38), Color("#786344"))
@@ -212,37 +212,37 @@ func _build_reception_desk() -> void:
 
 
 func _build_warehouse_door_lock() -> void:
-	_warehouse_door_left = _make_box("DaunPintuGudangKiri", Vector3(-1.34, 1.56, 4.22), Vector3(0.88, 3.0, 0.13), Color("#41464a"), true, "", "Periksa", null, "res://assets/textures/world/corrugated_rust.png")
-	_warehouse_door_right = _make_box("DaunPintuGudangKanan", Vector3(1.34, 1.56, 4.22), Vector3(0.88, 3.0, 0.13), Color("#41464a"), true, "", "Periksa", null, "res://assets/textures/world/corrugated_rust.png")
-	for door: StaticBody3D in [_warehouse_door_left, _warehouse_door_right]:
+	warehouse_door_left = _make_box("DaunPintuGudangKiri", Vector3(-1.34, 1.56, 4.22), Vector3(0.88, 3.0, 0.13), Color("#41464a"), true, "", "Periksa", null, "res://assets/textures/world/corrugated_rust.png")
+	warehouse_door_right = _make_box("DaunPintuGudangKanan", Vector3(1.34, 1.56, 4.22), Vector3(0.88, 3.0, 0.13), Color("#41464a"), true, "", "Periksa", null, "res://assets/textures/world/corrugated_rust.png")
+	for door: StaticBody3D in [warehouse_door_left, warehouse_door_right]:
 		door.collision_layer = 0
 		door.collision_mask = 0
 		for rib_index in range(5):
 			var rib_x := -0.34 + float(rib_index) * 0.17
 			_make_visual_box("LisPintu_%d" % rib_index, Vector3(rib_x, 0.0, 0.075), Vector3(0.035, 2.84, 0.018), Color("#5c6263"), door)
 		_make_visual_box("LisBawahPintu", Vector3(0.0, -1.4, 0.08), Vector3(0.82, 0.07, 0.025), Color("#a17443"), door)
-	_warehouse_lock_prop = _make_prop("KaitGembokPintuGudang", Vector3(2.0, 1.3, 4.21), Vector3(0.24, 0.52, 0.12), Color("#353a3d"), "lock_warehouse", "Gembok pintu gudang")
+	warehouse_lock_prop = _make_prop("KaitGembokPintuGudang", Vector3(2.0, 1.3, 4.21), Vector3(0.24, 0.52, 0.12), Color("#353a3d"), "lock_warehouse", "Gembok pintu gudang")
 	# Keep the visual button compact, but let the ray hit a forgiving area clear of the wall face.
-	_warehouse_lock_prop.collision_layer = 2
-	_warehouse_lock_prop.collision_mask = 0
+	warehouse_lock_prop.collision_layer = 2
+	warehouse_lock_prop.collision_mask = 0
 	var lock_hitbox := CollisionShape3D.new()
 	lock_hitbox.name = "HitboxInteraksiGembok"
 	var lock_hitbox_shape := BoxShape3D.new()
 	lock_hitbox_shape.size = Vector3(0.82, 1.0, 0.38)
 	lock_hitbox.shape = lock_hitbox_shape
 	lock_hitbox.position = Vector3(0.0, 0.0, 0.19)
-	_warehouse_lock_prop.add_child(lock_hitbox)
-	_make_visual_box("PelatKaitGembok", Vector3(0.0, 0.0, 0.078), Vector3(0.21, 0.44, 0.018), Color("#b18b50"), _warehouse_lock_prop)
-	_make_visual_box("TombolKaitGembok", Vector3(0.0, 0.0, 0.09), Vector3(0.09, 0.09, 0.025), Color("#d2b477"), _warehouse_lock_prop)
-	_warehouse_lock_visual = Node3D.new()
-	_warehouse_lock_visual.name = "GembokTerkunciVisual"
-	_warehouse_lock_visual.position = Vector3(0.0, 1.42, 4.30)
-	_warehouse_lock_visual.visible = false
-	add_child(_warehouse_lock_visual)
-	_make_visual_box("BadanGembok", Vector3(0.0, 0.0, 0.0), Vector3(0.36, 0.3, 0.09), Color("#c79b4f"), _warehouse_lock_visual)
+	warehouse_lock_prop.add_child(lock_hitbox)
+	_make_visual_box("PelatKaitGembok", Vector3(0.0, 0.0, 0.078), Vector3(0.21, 0.44, 0.018), Color("#b18b50"), warehouse_lock_prop)
+	_make_visual_box("TombolKaitGembok", Vector3(0.0, 0.0, 0.09), Vector3(0.09, 0.09, 0.025), Color("#d2b477"), warehouse_lock_prop)
+	warehouse_lock_visual = Node3D.new()
+	warehouse_lock_visual.name = "GembokTerkunciVisual"
+	warehouse_lock_visual.position = Vector3(0.0, 1.42, 4.30)
+	warehouse_lock_visual.visible = false
+	add_child(warehouse_lock_visual)
+	_make_visual_box("BadanGembok", Vector3(0.0, 0.0, 0.0), Vector3(0.36, 0.3, 0.09), Color("#c79b4f"), warehouse_lock_visual)
 	for shackle_side: float in [-0.105, 0.105]:
-		_make_visual_box("BelengguGembokSisi_%s" % shackle_side, Vector3(shackle_side, 0.22, 0.0), Vector3(0.045, 0.2, 0.05), Color("#c4c9c9"), _warehouse_lock_visual)
-	_make_visual_box("BelengguGembokAtas", Vector3(0.0, 0.32, 0.0), Vector3(0.25, 0.045, 0.05), Color("#c4c9c9"), _warehouse_lock_visual)
+		_make_visual_box("BelengguGembokSisi_%s" % shackle_side, Vector3(shackle_side, 0.22, 0.0), Vector3(0.045, 0.2, 0.05), Color("#c4c9c9"), warehouse_lock_visual)
+	_make_visual_box("BelengguGembokAtas", Vector3(0.0, 0.32, 0.0), Vector3(0.25, 0.045, 0.05), Color("#c4c9c9"), warehouse_lock_visual)
 
 
 

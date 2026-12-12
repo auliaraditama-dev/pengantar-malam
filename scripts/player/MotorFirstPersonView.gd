@@ -13,8 +13,8 @@ func _ready() -> void:
 	_build_first_person_hands()
 
 
-func set_riding_visible(is_visible: bool) -> void:
-	visible = is_visible
+func set_riding_visible(riding_visible: bool) -> void:
+	visible = riding_visible
 
 
 func update_speed(speed_kmh: float) -> void:

@@ -60,15 +60,15 @@ func _ready() -> void:
 	add_child(_builder)
 	_builder.build_for_act(self, act_id, prolog_mode)
 	ghost = _builder.ghost
-	_ghost_atap = _builder._ghost_atap
-	_scare_zone = _builder._scare_zone
-	_paket_merah_meja = _builder._paket_merah_meja
-	_warehouse_door_left = _builder._warehouse_door_left
-	_warehouse_door_right = _builder._warehouse_door_right
-	_warehouse_lock_prop = _builder._warehouse_lock_prop
-	_warehouse_lock_visual = _builder._warehouse_lock_visual
-	_old_gate_body = _builder._old_gate_body
-	_old_front_door_pivot = _builder._old_front_door_pivot
+	_ghost_atap = _builder.roof_ghost
+	_scare_zone = _builder.warehouse_scare_zone
+	_paket_merah_meja = _builder.old_house_package_on_table
+	_warehouse_door_left = _builder.warehouse_door_left
+	_warehouse_door_right = _builder.warehouse_door_right
+	_warehouse_lock_prop = _builder.warehouse_lock_prop
+	_warehouse_lock_visual = _builder.warehouse_lock_visual
+	_old_gate_body = _builder.old_gate
+	_old_front_door_pivot = _builder.old_front_door_pivot
 
 	match act_id:
 		1:

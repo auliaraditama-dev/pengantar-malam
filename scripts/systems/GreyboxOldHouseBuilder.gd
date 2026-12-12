@@ -36,12 +36,12 @@ func _build_old_house() -> void:
 				_make_box("PanelPagarSamping_%s_%d" % [int(side), post_index], Vector3(side * 7.8, 0.72, fence_z + 1.0), Vector3(0.2, 0.9, 1.65), Color("#4e5053"), true, "", "Periksa", null, "res://assets/textures/world/concrete_worn.png")
 	_make_visual_box("RelBawahGerbangGeser", Vector3(0.0, 0.07, 8.82), Vector3(7.6, 0.14, 0.32), Color("#34383b"))
 	_make_visual_box("RelAtasGerbangGeser", Vector3(0.0, 2.73, 8.82), Vector3(7.7, 0.12, 0.28), Color("#464b4d"))
-	_old_gate_body = _make_prop("GerbangGeserRumahTua", Vector3(0.0, 1.42, 8.82), Vector3(7.2, 2.55, 0.22), Color("#30363a"), "open_old_gate", "Geser gerbang beton")
+	old_gate = _make_prop("GerbangGeserRumahTua", Vector3(0.0, 1.42, 8.82), Vector3(7.2, 2.55, 0.22), Color("#30363a"), "open_old_gate", "Geser gerbang beton")
 	for slat_index in range(13):
 		var slat_x: float = -3.25 + float(slat_index) * 0.54
-		_make_visual_box("BilahanGerbang_%02d" % slat_index, Vector3(slat_x, 0.0, -0.13), Vector3(0.075, 2.45, 0.06), Color("#596168"), _old_gate_body)
-	_make_visual_box("LisGerbangAtas", Vector3(0.0, 1.18, -0.14), Vector3(7.05, 0.12, 0.06), Color("#8b775e"), _old_gate_body)
-	_make_visual_box("LisGerbangBawah", Vector3(0.0, -1.18, -0.14), Vector3(7.05, 0.12, 0.06), Color("#8b775e"), _old_gate_body)
+		_make_visual_box("BilahanGerbang_%02d" % slat_index, Vector3(slat_x, 0.0, -0.13), Vector3(0.075, 2.45, 0.06), Color("#596168"), old_gate)
+	_make_visual_box("LisGerbangAtas", Vector3(0.0, 1.18, -0.14), Vector3(7.05, 0.12, 0.06), Color("#8b775e"), old_gate)
+	_make_visual_box("LisGerbangBawah", Vector3(0.0, -1.18, -0.14), Vector3(7.05, 0.12, 0.06), Color("#8b775e"), old_gate)
 	_make_visual_box("PapanNamaGerbangRumahTua", Vector3(0.0, 3.28, 8.4), Vector3(3.4, 0.48, 0.12), Color("#25292c"), null, "res://assets/textures/world/weathered_wood.png")
 	_make_fixed_label("TulisanPapanGerbangRumahTua", "RUMAH UJUNG BUKIT  /  NO. 17", Vector3(0.0, 3.3, 8.49), Color("#e0d0b5"), 0.0036, 28)
 	_make_box("JalurMasukGerbang", Vector3(0.0, -0.045, 7.3), Vector3(7.1, 0.09, 3.2), Color("#403e3b"), true, "", "Periksa", null, "res://assets/textures/world/stone_pavers.png")
@@ -58,8 +58,8 @@ func _build_old_house() -> void:
 	_make_box("MejaDapur", Vector3(0.0, 0.48, -8.4), Vector3(2.4, 0.96, 1.0), Color("#4a4038"))
 	_make_prop("MejaTengah", Vector3(0, 0.42, -0.6), Vector3(1.2, 0.84, 0.8), Color("#67472e"), "place_package", "Taruh paket merah di meja")
 
-	_paket_merah_meja = _make_box("PaketKotakMerah", Vector3(0, 1.05, -0.6), Vector3(0.55, 0.48, 0.55), Color("#8f2424"), false)
-	_paket_merah_meja.visible = false
+	old_house_package_on_table = _make_box("PaketKotakMerah", Vector3(0, 1.05, -0.6), Vector3(0.55, 0.48, 0.55), Color("#8f2424"), false)
+	old_house_package_on_table.visible = false
 
 	_make_prop("PintuDapurBelakang", Vector3(0, 1.1, -10.5), Vector3(1.8, 2.2, 0.2), Color("#4c342f"), "break_door", "Dobrak pintu dapur")
 	_make_label("RUANG TAMU", Vector3(0.0, 2.3, 4.4), Color("#c5b4a0"))
@@ -77,13 +77,13 @@ func _build_old_house() -> void:
 		_make_visual_box("TiangKayuRumahTua_%s" % x_beam, Vector3(x_beam, 1.55, 0.2), Vector3(0.22, 3.1, 10.2), Color("#3c302c"))
 	for wall_z in [-4.58, 4.95]:
 		_make_visual_box("BalokDindingRumahTua_%s" % wall_z, Vector3(0, 2.82, wall_z), Vector3(13.8, 0.18, 0.18), Color("#463936"))
-	_old_front_door_pivot = Node3D.new()
-	_old_front_door_pivot.name = "PivotPintuUtamaRumahTua"
-	_old_front_door_pivot.position = Vector3(-0.86, 0.0, 5.12)
-	add_child(_old_front_door_pivot)
-	_make_visual_box("DaunPintuUtamaRumahTua", Vector3(0.86, 1.14, 0.0), Vector3(1.72, 2.28, 0.18), Color("#40302b"), _old_front_door_pivot, "res://assets/textures/world/weathered_wood.png")
-	_make_visual_box("PanelPintuMasukTua", Vector3(0.86, 1.14, -0.105), Vector3(1.42, 1.98, 0.035), Color("#604638"), _old_front_door_pivot, "res://assets/textures/world/weathered_wood.png")
-	_make_visual_box("GagangPintuUtamaRumahTua", Vector3(1.48, 1.05, -0.13), Vector3(0.07, 0.16, 0.045), Color("#c29b5a"), _old_front_door_pivot)
+	old_front_door_pivot = Node3D.new()
+	old_front_door_pivot.name = "PivotPintuUtamaRumahTua"
+	old_front_door_pivot.position = Vector3(-0.86, 0.0, 5.12)
+	add_child(old_front_door_pivot)
+	_make_visual_box("DaunPintuUtamaRumahTua", Vector3(0.86, 1.14, 0.0), Vector3(1.72, 2.28, 0.18), Color("#40302b"), old_front_door_pivot, "res://assets/textures/world/weathered_wood.png")
+	_make_visual_box("PanelPintuMasukTua", Vector3(0.86, 1.14, -0.105), Vector3(1.42, 1.98, 0.035), Color("#604638"), old_front_door_pivot, "res://assets/textures/world/weathered_wood.png")
+	_make_visual_box("GagangPintuUtamaRumahTua", Vector3(1.48, 1.05, -0.13), Vector3(0.07, 0.16, 0.045), Color("#c29b5a"), old_front_door_pivot)
 	var interaksi_pintu_rumah_tua := _make_prop("InteraksiPintuUtamaRumahTua", Vector3(0.0, 1.15, 5.12), Vector3(1.9, 2.25, 0.44), Color("#3c302c"), "open_old_front_door", "Buka pintu rumah")
 	interaksi_pintu_rumah_tua.visible = false # Keep its collider, hide the duplicate block over the animated door leaf.
 	_make_visual_box("JendelaPecahKiri", Vector3(-5.6, 2.0, 5.02), Vector3(1.25, 1.2, 0.08), Color("#172128"))
@@ -206,7 +206,7 @@ func _build_backyard_escape_path() -> void:
 			var fence_pos: Vector2 = center + side * (side_sign * 2.45)
 			var fence := _make_box("PagarJalanSetapak_%d_%d" % [index, int(side_sign)], Vector3(fence_pos.x, 0.55, fence_pos.y), Vector3(0.14, 1.1, panjang_segmen + 0.12), Color("#4b3828"), true)
 			fence.rotation.y = yaw
-	_zona_jalan_belakang = _make_zone("ZonaKeluarJalanUtama", Vector3(finish.x, 1.0, finish.y), Vector3(4.2, 3.0, 4.5), Callable(level_owner, "_on_backyard_exit"))
+	_make_zone("ZonaKeluarJalanUtama", Vector3(finish.x, 1.0, finish.y), Vector3(4.2, 3.0, 4.5), Callable(level_owner, "_on_backyard_exit"))
 
 
 
