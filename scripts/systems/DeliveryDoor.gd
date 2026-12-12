@@ -361,4 +361,3 @@ func _exit_tree() -> void:
 	if is_instance_valid(_interaction_ray):
 		_interaction_ray.call("_clear_prompt")
 		_interaction_ray.set_physics_process(_ray_physics_was_enabled)
-
