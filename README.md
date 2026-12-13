@@ -60,7 +60,7 @@ Jika pemain tertangkap, permainan mengulang seluruh prolog. Posisi checkpoint ti
 | `shaders/` | Shader langit malam, permukaan PSX, dan dithering. |
 | `assets/` | Lokasi opsional untuk model, tekstur, font, dan audio. |
 
-`PrologWorldController.gd` mengatur scene dunia. `NeighborhoodBuilder.gd` menjadi orchestrator untuk jalan prosedural; `NeighborhoodResidentialBuilder.gd`, `NeighborhoodInfrastructureBuilder.gd`, `NeighborhoodRoadsideBuilder.gd`, dan `NeighborhoodAtmosphereBuilder.gd` membangun area sesuai tanggung jawabnya, dengan `NeighborhoodGeometryFactory.gd` sebagai pembuat mesh, material, dan collision bersama. `GreyboxLevel.gd` mengatur state cerita dan interaksi satu lokasi; `GreyboxLevelBuilder.gd` menyediakan geometri umum, sedangkan builder gudang, Bu Ratna, desa, dan Rumah Tua membangun lokasi masing-masing. `PrologRoadStop.gd` dan `CutsceneMotorMogok.gd` menangani titik kedatangan dan kejadian di rute.
+`PrologWorldController.gd` mengatur scene dunia. `NeighborhoodBuilder.gd` menjadi orchestrator untuk jalan prosedural; `NeighborhoodResidentialBuilder.gd`, `NeighborhoodInfrastructureBuilder.gd`, `NeighborhoodRoadsideBuilder.gd`, dan `NeighborhoodAtmosphereBuilder.gd` membangun area sesuai tanggung jawabnya, dengan `NeighborhoodGeometryFactory.gd` sebagai pembuat mesh, material, dan collision bersama. Balok `solid=false` dibuat sebagai `MeshInstance3D` visual langsung; hanya balok solid yang memakai `StaticBody3D` dan `CollisionShape3D`. `GreyboxLevel.gd` mengatur state cerita dan interaksi satu lokasi; `GreyboxLevelBuilder.gd` menyediakan geometri umum, sedangkan builder gudang, Bu Ratna, desa, dan Rumah Tua membangun lokasi masing-masing. `PrologRoadStop.gd` dan `CutsceneMotorMogok.gd` menangani titik kedatangan dan kejadian di rute.
 
 Menu utama memakai `MainMenuController.gd` sebagai orchestrator tipis. `MainMenuViewBuilder.gd` membangun layout dan menerapkan penyesuaian ukuran, `MainMenuNavigationController.gd` menangani panel kontrol dan input Escape, sedangkan `MainMenuSceneTransition.gd` menangani mulai permainan dan keluar. Menu saat ini tidak menyediakan panel pengaturan audio; pemutaran audio tetap menjadi tanggung jawab `AudioManager` dan tidak ditambahkan sebagai fitur baru dalam refactor ini.
 
@@ -104,6 +104,8 @@ $env:APPDATA = "$PWD\.godot\godot_appdata"
 ```
 
 Runner menggunakan GDScript bawaan Godot tanpa framework eksternal. Untuk menjalankan test suite dan smoke test saja, jalankan `godot --headless --path . --scene res://tests/P1TestRunner.tscn --quit-after 3600`. Rincian validasi dan batas pemeriksaan ada di [docs/P1-system-validation.md](docs/P1-system-validation.md); status checklist regresi ada di [docs/P1-regression-checklist.md](docs/P1-regression-checklist.md).
+
+Profil baseline pembangunan lingkungan headless bisa diulang dengan `godot --headless --path . --scene res://tools/profile_neighborhood.tscn`. Probe mencatat waktu instansiasi/build, statistik frame headless, jumlah node, body, collision shape, mesh, dan body statis yang tidak memiliki collider.
 
 
 ## Pembaruan aset lingkungan dan audio

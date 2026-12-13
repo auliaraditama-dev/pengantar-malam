@@ -135,7 +135,7 @@ func _buat_material_psx(warna: Color, tex_path: String = "", uv_scale: Vector3 =
 	return _geometry_factory.create_psx_material(warna, tex_path, uv_scale)
 
 
-func _buat_balok(nama: String, pos: Vector3, ukuran: Vector3, warna: Color, solid: bool, parent: Node3D = null, tex_path: String = "") -> StaticBody3D:
+func _buat_balok(nama: String, pos: Vector3, ukuran: Vector3, warna: Color, solid: bool, parent: Node3D = null, tex_path: String = "") -> Node3D:
 	return _geometry_factory.create_box(nama, pos, ukuran, warna, solid, parent, tex_path)
 
 

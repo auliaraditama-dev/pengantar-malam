@@ -17,12 +17,10 @@ func create_psx_material(warna: Color, tex_path: String = "", uv_scale: Vector3 
 	material.shader = PSX_SURFACE_SHADER
 	material.set_shader_parameter("albedo", warna)
 	return material
-func create_box(nama: String, pos: Vector3, ukuran: Vector3, warna: Color, solid: bool, parent: Node3D = null, tex_path: String = "") -> StaticBody3D:
-	var body := StaticBody3D.new()
-	body.name = nama
-	body.position = pos
+func create_box(nama: String, pos: Vector3, ukuran: Vector3, warna: Color, solid: bool, parent: Node3D = null, tex_path: String = "") -> Node3D:
+	var target_parent := output_root if parent == null else parent
 	var mesh_inst := MeshInstance3D.new()
-	mesh_inst.name = "Visual"
+	mesh_inst.name = "Visual" if solid else nama
 	var box := BoxMesh.new()
 	box.size = ukuran
 	mesh_inst.mesh = box
@@ -31,20 +29,26 @@ func create_box(nama: String, pos: Vector3, ukuran: Vector3, warna: Color, solid
 		mesh_inst.material_override = create_psx_material(warna, tex_path, texture_scale)
 	else:
 		mesh_inst.material_override = create_material(warna, tex_path, texture_scale)
+	if not solid:
+		mesh_inst.position = pos
+		target_parent.add_child(mesh_inst)
+		return mesh_inst
+
+	var body := StaticBody3D.new()
+	body.name = nama
+	body.position = pos
 	body.add_child(mesh_inst)
 
-	if solid:
-		var col := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		var collision_size: Vector3 = ukuran
-		if ukuran.y > 0.6:
-			collision_size.x = maxf(collision_size.x, 0.35)
-			collision_size.z = maxf(collision_size.z, 0.35)
-		shape.size = collision_size
-		col.shape = shape
-		body.add_child(col)
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	var collision_size: Vector3 = ukuran
+	if ukuran.y > 0.6:
+		collision_size.x = maxf(collision_size.x, 0.35)
+		collision_size.z = maxf(collision_size.z, 0.35)
+	shape.size = collision_size
+	col.shape = shape
+	body.add_child(col)
 
-	var target_parent := output_root if parent == null else parent
 	target_parent.add_child(body)
 	return body
 func create_visual_box(nama: String, pos: Vector3, ukuran: Vector3, material: Material, parent: Node3D, rotasi: Vector3 = Vector3.ZERO) -> MeshInstance3D:

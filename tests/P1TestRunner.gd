@@ -94,14 +94,22 @@ func _check_neighborhood_build_snapshot(neighborhood: Node) -> void:
 		"OmniLight3D": 0,
 		"GPUParticles3D": 0,
 		"AudioStreamPlayer3D": 0,
-		"Label3D": 0
+		"Label3D": 0,
+		"collisionless_static_bodies": 0
 	}
 	_count_neighborhood_node_types(neighborhood, counts)
-	_check(neighborhood.get_child_count() == 813, "Neighborhood direct-child structure stays unchanged")
-	_check(int(counts["nodes"]) == 5554, "Neighborhood total generated-node count stays unchanged")
-	_check(int(counts["StaticBody3D"]) == 572, "Neighborhood static-body count stays unchanged")
-	_check(int(counts["CollisionShape3D"]) == 247, "Neighborhood collision-shape count stays unchanged")
-	_check(int(counts["MeshInstance3D"]) == 4459, "Neighborhood visual-mesh count stays unchanged")
+	_check(neighborhood.get_child_count() == 813, "Neighborhood direct-child hierarchy stays unchanged")
+	_check(int(counts["nodes"]) == 5229, "Neighborhood removes wrapper nodes from collisionless decorations")
+	_check(int(counts["StaticBody3D"]) == 247, "Neighborhood keeps only static bodies that need collision")
+	_check(int(counts["CollisionShape3D"]) == 247, "Neighborhood collision-shape count remains unchanged")
+	_check(int(counts["MeshInstance3D"]) == 4459, "Neighborhood preserves every visual mesh without collision wrappers")
+	_check(int(counts["collisionless_static_bodies"]) == 0, "Neighborhood has no static body without a collision shape")
+	var road_marking: MeshInstance3D = neighborhood.get_node_or_null("GarisJalan_00") as MeshInstance3D
+	_check(road_marking != null, "Decorative road marking is a visual-only mesh")
+	if road_marking != null:
+		_check(road_marking.position.is_equal_approx(Vector3(0.0, 0.016, -5.0)), "Road marking position is preserved")
+		var road_marking_mesh: BoxMesh = road_marking.mesh as BoxMesh
+		_check(road_marking_mesh != null and road_marking_mesh.size.is_equal_approx(Vector3(0.12, 0.025, 3.0)), "Road marking dimensions are preserved")
 	_check(int(counts["OmniLight3D"]) == 34, "Neighborhood light count stays unchanged")
 	_check(int(counts["GPUParticles3D"]) == 15, "Neighborhood particle count stays unchanged")
 	_check(int(counts["AudioStreamPlayer3D"]) == 1, "Neighborhood ambience node count stays unchanged")
@@ -119,6 +127,13 @@ func _count_neighborhood_node_types(node: Node, counts: Dictionary) -> void:
 	var type_name: String = node.get_class()
 	if counts.has(type_name):
 		counts[type_name] = int(counts[type_name]) + 1
+	if node is StaticBody3D:
+		var has_collision_shape: bool = false
+		for child: Node in node.get_children():
+			if child is CollisionShape3D or child is CollisionPolygon3D:
+				has_collision_shape = true
+		if not has_collision_shape:
+			counts["collisionless_static_bodies"] = int(counts["collisionless_static_bodies"]) + 1
 	for child: Node in node.get_children():
 		_count_neighborhood_node_types(child, counts)
 

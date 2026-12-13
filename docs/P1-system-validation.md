@@ -8,6 +8,7 @@
 - Integrasi Rumah Tua memeriksa cutscene motor mogok dan turun motor, pembukaan paket merah, pengambilan paket, serah-terima stage 6, aktivasi stage 7, pengejaran dan pembukaan rute keluar, pemulihan state stage 6, serta penyelesaian dan pemicu ending satu kali di zona jalan raya.
 - Smoke test memuat resource proyek, menginstansiasi `PrologWorld.tscn`, memeriksa autoload, resource katalog, referensi pemain/motor/trigger/zona misi, dan inisialisasi stage pertama.
 - Smoke test P2.2/P2.3 menjaga hierarchy dan interaksi utama menu, lalu memeriksa visual dan transisi state GhostStalker serta steering langsung di area tanpa rintangan.
+- Snapshot lingkungan P2.4 memastikan body tanpa collision tidak dibuat untuk geometri dekoratif dan seluruh collider yang tersisa memiliki shape.
 
 ## Menjalankan
 
@@ -43,4 +44,5 @@ Runner dibuat dengan GDScript bawaan Godot; tidak ada plugin atau framework ekst
 - `tests/P1TestRunner.gd` dan `tests/P1TestRunner.tscn` — runner headless, pemuatan resource, smoke test scene, dan integrasi stage 6–7.
 - `scripts/systems/GhostChaseNavigator.gd` dan `GhostVisualFactory.gd` — steering lokal dan construction visual procedural hantu.
 - `tools/check_godot_project.ps1` — prosedur import, parse scan, dan test yang dapat diulang.
+- `tools/profile_neighborhood.gd` dan `.tscn` — probe terpisah untuk profil build headless dan inventaris node lingkungan.
 - `docs/P1-regression-checklist.md` — status pemeriksaan regresi.
