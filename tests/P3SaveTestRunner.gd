@@ -21,4 +21,6 @@ func _run_suite() -> void:
 		for failure: String in failed_case.get("failures", []):
 			push_error("FAIL | SaveManager %s: %s" % [failed_case.get("name", "unknown case"), failure])
 	print("P3_SAVE_SUMMARY|PASS=%d|FAIL=%d|NOT_TESTED=0" % [summary.get("passed", []).size(), _failed])
+	AudioManager.stop_all()
+	await get_tree().create_timer(0.25).timeout
 	get_tree().quit(0 if _failed == 0 else 1)

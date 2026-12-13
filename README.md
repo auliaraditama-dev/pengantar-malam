@@ -111,13 +111,15 @@ $env:APPDATA = "$PWD\.godot\godot_appdata"
 .\tools\check_godot_project.ps1 -GodotExecutable "D:\Program Files\Godot\Godot_v4.7.2-stable_mono_win64_console.exe"
 ```
 
-Runner menggunakan GDScript bawaan Godot tanpa framework eksternal. Periksa import dan jalankan test misi/smoke dengan `tools/check_godot_project.ps1`; test save/load terisolasi dijalankan dengan `godot --headless --path . --scene res://tests/P3SaveTestRunner.tscn --quit-after 3600`. Rincian validasi P1 ada di [docs/P1-system-validation.md](docs/P1-system-validation.md), checklist regresi ada di [docs/P1-regression-checklist.md](docs/P1-regression-checklist.md), dan arsitektur save/load ada di [docs/P3.1-save-load.md](docs/P3.1-save-load.md).
+Runner menggunakan GDScript bawaan Godot tanpa framework eksternal. Periksa import dan jalankan test misi/smoke dengan `tools/check_godot_project.ps1`; test save/load terisolasi dijalankan dengan `godot --headless --path . --scene res://tests/P3SaveTestRunner.tscn`. Rincian validasi P1 ada di [docs/P1-system-validation.md](docs/P1-system-validation.md), checklist regresi ada di [docs/P1-regression-checklist.md](docs/P1-regression-checklist.md), dan arsitektur save/load ada di [docs/P3.1-save-load.md](docs/P3.1-save-load.md).
 
 Profil baseline pembangunan lingkungan headless bisa diulang dengan `godot --headless --path . --scene res://tools/profile_neighborhood.tscn`. Probe mencatat waktu instansiasi/build, statistik frame headless, jumlah node, body, collision shape, mesh, dan body statis yang tidak memiliki collider. Hasil refactor P2 tercatat di `docs/P2.1-neighborhood-refinement.md`, `docs/P2.2-main-menu-refinement.md`, `docs/P2.3-ghost-ai-refinement.md`, `docs/P2.4-collision-performance.md`, dan `docs/P2.5-regression-results.md`.
 
 Preset Windows x86_64 tersedia di `export_presets.cfg`. Untuk membangun dan menjalankan smoke test executable dari direktori terisolasi, gunakan `tools/export_windows.ps1`; prosedur serta cakupan uji dijelaskan di [docs/P3.2-windows-export.md](docs/P3.2-windows-export.md). Hasil export tersimpan pada `build/windows/` dan tidak masuk Git.
 
 Profil windowed untuk menu, gudang, desa, Rumah Tua, pengejaran, dan pelarian dapat dijalankan dengan `tools/profile_release.ps1`; cakupan dan hasil pada mesin pengujian saat ini ada di [docs/P3.3-performance-profile.md](docs/P3.3-performance-profile.md). Profil ini tidak melakukan optimasi otomatis dan tidak menggantikan pengujian pada perangkat target.
+
+Checklist dan keputusan kelayakan distribusi P3.5 ada di [docs/P3.5-release-validation.md](docs/P3.5-release-validation.md). Build lulus smoke test headless, tetapi catatan lisensi aset dan pemeriksaan manual pada executable final masih menjadi pekerjaan rilis.
 
 
 ## Pembaruan aset lingkungan dan audio
