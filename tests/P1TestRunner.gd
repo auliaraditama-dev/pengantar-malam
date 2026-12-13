@@ -3,6 +3,7 @@ extends Node
 const MISSION_TEST_SUITE: Script = preload("res://tests/MissionManagerTests.gd")
 const PROLOG_WORLD: PackedScene = preload("res://scenes/levels/PrologWorld.tscn")
 const MAIN_MENU_SCENE: PackedScene = preload("res://scenes/main/MainMenu.tscn")
+const GHOST_SCENE: PackedScene = preload("res://scenes/entities/GhostStalker.tscn")
 const RESOURCE_EXTENSIONS: Array[String] = ["gd", "tscn", "tres", "gdshader", "png", "wav", "ogg", "glb", "ttf", "otf"]
 
 var _passed: int = 0
@@ -36,6 +37,7 @@ func _run_suite() -> void:
 	if _failed == 0:
 		_pass("All project resources load (%d resources)." % _loaded_resources)
 	await _run_main_menu_smoke_test()
+	await _run_ghost_ai_smoke_test()
 
 	MissionManager.call("reset_progress")
 	MissionManager.call("start_prolog")
@@ -178,6 +180,45 @@ func _run_main_menu_smoke_test() -> void:
 	_check(menu.get_node_or_null("Atmosphere") != null, "Main menu keeps its backdrop node")
 	_check(menu.get_node_or_null("SafeMargin") != null, "Main menu keeps its responsive content root")
 	menu.queue_free()
+	await get_tree().process_frame
+
+
+func _run_ghost_ai_smoke_test() -> void:
+	var ghost: CharacterBody3D = GHOST_SCENE.instantiate() as CharacterBody3D
+	if ghost == null:
+		_fail("GhostStalker scene instantiates")
+		return
+	add_child(ghost)
+	await get_tree().process_frame
+	var ghost_child_count: int = ghost.get_child_count()
+	_check(ghost_child_count == 25, "Ghost visual builder preserves the original articulated silhouette node count")
+	_check(ghost.get_node_or_null("JubahBawah") is MeshInstance3D and ghost.get_node_or_null("MataMerah_Kiri") is MeshInstance3D, "Ghost procedural visual details are present")
+	_check(not ghost.visible and not ghost.is_physics_processing(), "Dormant ghost starts hidden and does not run physics")
+	var catch_area: Area3D = ghost.get_node_or_null("CatchArea") as Area3D
+	_check(catch_area != null and not catch_area.monitoring, "Dormant ghost catch detection is disabled")
+	var target := CharacterBody3D.new()
+	target.name = "GhostAITestTarget"
+	target.position = Vector3(0.0, 0.0, -10.0)
+	add_child(target)
+	ghost.call("mulai_mengejar", target)
+	await get_tree().physics_frame
+	_check(bool(ghost.get("is_chasing")) and ghost.visible and ghost.is_physics_processing(), "Chase activation enables the ghost and its physics")
+	_check(catch_area != null and catch_area.monitoring, "Chase activation enables catch detection")
+	var chase_navigator := GhostChaseNavigator.new()
+	var direct_direction: Vector3 = chase_navigator.choose_direction(ghost, target, Vector3(0.0, 0.0, -1.0), 3.6, 0.75, 1.0 / 60.0)
+	_check(direct_direction.is_equal_approx(Vector3(0.0, 0.0, -1.0)), "Chase navigator preserves direct steering when the route is clear")
+	ghost.call("kena_flash_hp", 0.1)
+	await get_tree().physics_frame
+	_check(bool(ghost.get("is_stunned")) and catch_area != null and not catch_area.monitoring, "Phone flash temporarily stuns the ghost and disables catching")
+	await get_tree().create_timer(0.16).timeout
+	await get_tree().physics_frame
+	_check(not bool(ghost.get("is_stunned")) and catch_area != null and catch_area.monitoring, "Ghost resumes chase and catch detection after stun")
+	ghost.call("hentikan_pengejaran")
+	await get_tree().physics_frame
+	_check(not bool(ghost.get("is_chasing")) and not ghost.is_physics_processing(), "Stopping chase clears the active behavior")
+	_check(ghost.get("target") == null and catch_area != null and not catch_area.monitoring, "Stopping chase releases the target and disables catch detection")
+	target.queue_free()
+	ghost.queue_free()
 	await get_tree().process_frame
 
 

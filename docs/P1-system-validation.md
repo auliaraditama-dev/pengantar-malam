@@ -7,6 +7,7 @@
 - Stage hanya dapat berpindah satu langkah. Penyelesaian di luar urutan, stage yang tidak tersedia, dan pemanggilan penyelesaian berulang ditolak tanpa mengubah state atau mengirim sinyal completion kedua.
 - Integrasi Rumah Tua memeriksa cutscene motor mogok dan turun motor, pembukaan paket merah, pengambilan paket, serah-terima stage 6, aktivasi stage 7, pengejaran dan pembukaan rute keluar, pemulihan state stage 6, serta penyelesaian dan pemicu ending satu kali di zona jalan raya.
 - Smoke test memuat resource proyek, menginstansiasi `PrologWorld.tscn`, memeriksa autoload, resource katalog, referensi pemain/motor/trigger/zona misi, dan inisialisasi stage pertama.
+- Smoke test P2.2/P2.3 menjaga hierarchy dan interaksi utama menu, lalu memeriksa visual dan transisi state GhostStalker serta steering langsung di area tanpa rintangan.
 
 ## Menjalankan
 
@@ -32,7 +33,7 @@ Runner dibuat dengan GDScript bawaan Godot; tidak ada plugin atau framework ekst
 
 - Dua warning `Transisi misi ditolak` memang diharapkan: test sengaja mencoba loncat ke stage 2 saat progres 0 dan mencoba stage 8 setelah stage 7. Runner harus melaporkan hasil test tetap lulus dan tidak ada kegagalan.
 - Editor import pada lingkungan ini mengeluarkan notice `Safe save failed`. Import tetap selesai dengan exit code 0 dan tidak ada kegagalan parsing/script; penyebab filesystem spesifiknya belum dapat dipastikan. Skrip memisahkan pesan ini dari error project, sementara pesan error lain tetap menggagalkan pemeriksaan.
-- Smoke test menggunakan scene dan state produksi, tetapi tidak menggantikan playthrough manual, uji fisika motor, evaluasi navigasi hantu di level, atau pemeriksaan visual cutscene/ending. Kebijakan tertangkap tetap mengulang seluruh prolog dan save/load permanen belum tersedia. Setelah P2.1, runner juga membandingkan jumlah dan jalur node lingkungan dengan baseline sebelum refactor.
+- Smoke test menggunakan scene dan state produksi, tetapi tidak menggantikan playthrough manual, uji fisika motor, evaluasi navigasi hantu melalui level berhalang, atau pemeriksaan visual cutscene/ending. Kebijakan tertangkap tetap mengulang seluruh prolog dan save/load permanen belum tersedia. Runner juga membandingkan snapshot lingkungan serta struktur menu dengan baseline sebelum refactor.
 
 ## Berkas terkait
 
@@ -40,5 +41,6 @@ Runner dibuat dengan GDScript bawaan Godot; tidak ada plugin atau framework ekst
 - `scripts/autoload/MissionManager.gd` — validasi transaksi paket dan transisi.
 - `tests/MissionManagerTests.gd` — test state mesin misi dan inventaris.
 - `tests/P1TestRunner.gd` dan `tests/P1TestRunner.tscn` — runner headless, pemuatan resource, smoke test scene, dan integrasi stage 6–7.
+- `scripts/systems/GhostChaseNavigator.gd` dan `GhostVisualFactory.gd` — steering lokal dan construction visual procedural hantu.
 - `tools/check_godot_project.ps1` — prosedur import, parse scan, dan test yang dapat diulang.
 - `docs/P1-regression-checklist.md` — status pemeriksaan regresi.

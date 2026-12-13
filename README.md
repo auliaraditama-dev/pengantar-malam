@@ -64,6 +64,8 @@ Jika pemain tertangkap, permainan mengulang seluruh prolog. Posisi checkpoint ti
 
 Menu utama memakai `MainMenuController.gd` sebagai orchestrator tipis. `MainMenuViewBuilder.gd` membangun layout dan menerapkan penyesuaian ukuran, `MainMenuNavigationController.gd` menangani panel kontrol dan input Escape, sedangkan `MainMenuSceneTransition.gd` menangani mulai permainan dan keluar. Menu saat ini tidak menyediakan panel pengaturan audio; pemutaran audio tetap menjadi tanggung jawab `AudioManager` dan tidak ditambahkan sebagai fitur baru dalam refactor ini.
 
+`GhostStalker.gd` mengatur state pengejaran, stun, dan tertangkap. `GhostChaseNavigator.gd` memilih arah lokal dengan pemeriksaan collision, sementara `GhostVisualFactory.gd` membangun siluet procedural hantu. Pemicu cerita dan validasi flash tetap berada pada pemilik gameplay masing-masing; AI belum memiliki patroli atau pencarian target.
+
 ## Batas tanggung jawab sistem
 
 - `GameManager` menangani state aplikasi dan komunikasi ke UI. Audio serta progres misi tidak disimpan di singleton ini.
