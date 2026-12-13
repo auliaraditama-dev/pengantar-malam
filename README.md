@@ -136,7 +136,7 @@ Paket proyek ini menyertakan art pass tambahan untuk satu rute prolog. Gaya visu
 
 - Rambu rute dan etalase warung dapat diperiksa dengan **E** saat pemain berjalan kaki.
 - Informasi rambu memberi petunjuk lokasi Bu Ratna, Pos Ronda dan Rumah Tua; interaksi ini tidak mengubah urutan progres prolog.
-- Ambience malam, dengung neon gudang, radio TV samar, detak jam dan mesin motor tersedia sebagai loop audio orisinal. Efek langkah, ketukan, pintu, flash kamera, notifikasi, scan, dan sting atmosfer juga disertakan.
+- Ambience malam, dengung neon gudang, radio TV samar, detak jam, mesin motor, dan efek suara tersedia di `assets/audio/`. Asal dan lisensi file audio belum tercatat; lihat [ASSET_CREDITS.md](ASSET_CREDITS.md).
 
 ### Lokasi aset dan sumber
 
@@ -154,7 +154,7 @@ Paket proyek ini menyertakan art pass tambahan untuk satu rute prolog. Gaya visu
 | `scripts/systems/MotorVisualEnhancer.gd` | Geometri dekoratif motor; tidak mengubah fisika atau node gameplay. |
 | `assets/` | Tekstur dan audio yang dipakai game. |
 
-Tekstur dan audio orisinal yang dipakai game tersimpan di `assets/`; proyek tidak memakai paket komersial, suara berlisensi pihak ketiga, atau musik/voice-over eksternal. Model GLB yang disebut sebagai slot opsional tidak disertakan; bila file tersebut belum tersedia, game tetap memakai geometri prosedural di dalam GDScript.
+Tekstur dan audio yang dipakai game tersimpan di `assets/`, tetapi catatan repository belum membuktikan asal, pembuat, atau lisensi tiap file. Tidak ada file model GLB maupun font produksi di checkout ini; level tetap memakai geometri prosedural di GDScript. Inventaris lengkap dan daftar tindak lanjut ada di [ASSET_CREDITS.md](ASSET_CREDITS.md). Build Windows menyertakan notice engine dan dependensi Godot dari versi 4.7.2 di `GODOT_COPYRIGHT.txt`.
 
 ### Kompatibilitas
 
