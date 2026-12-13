@@ -45,7 +45,8 @@ func _build_old_house() -> void:
 	_make_visual_box("PapanNamaGerbangRumahTua", Vector3(0.0, 3.28, 8.4), Vector3(3.4, 0.48, 0.12), Color("#25292c"), null, "res://assets/textures/world/weathered_wood.png")
 	_make_fixed_label("TulisanPapanGerbangRumahTua", "RUMAH UJUNG BUKIT  /  NO. 17", Vector3(0.0, 3.3, 8.49), Color("#e0d0b5"), 0.0036, 28)
 	_make_box("JalurMasukGerbang", Vector3(0.0, -0.045, 7.3), Vector3(7.1, 0.09, 3.2), Color("#403e3b"), true, "", "Periksa", null, "res://assets/textures/world/stone_pavers.png")
-	_make_box("PelataranParkirMotorRumahTua", Vector3(0.0, -0.035, 11.2), Vector3(6.2, 0.07, 4.2), Color("#35383a"), false, "", "Periksa", null, "res://assets/textures/world/concrete_worn.png")
+	# Batas awal parkiran bertemu persis ujung JalurMasukGerbang pada Z lokal 8.9.
+	_make_box("PelataranParkirMotorRumahTua", Vector3(0.0, -0.035, 11.1), Vector3(6.2, 0.07, 4.4), Color("#35383a"), false, "", "Periksa", null, "res://assets/textures/world/concrete_worn.png")
 	for parking_side in [-1.0, 1.0]:
 		_make_visual_box("MarkaParkirMotorRumahTua_%s" % int(parking_side), Vector3(parking_side * 2.0, 0.012, 11.2), Vector3(0.075, 0.025, 3.35), Color("#b7aa8b"))
 	_make_label("PARKIR TAMU", Vector3(0.0, 0.07, 13.05), Color("#c8bda6"), 0.003)

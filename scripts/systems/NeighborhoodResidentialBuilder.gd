@@ -23,7 +23,9 @@ func configure(root: Node3D, geometry_factory: NeighborhoodGeometryFactory, widt
 func build_house(sisi: float, z_pos: float, seed_idx: int, x_override: float = NAN) -> void:
 	var rumah := Node3D.new()
 	rumah.name = "RumahWarga_%03d_%s" % [seed_idx, "Kiri" if sisi < 0.0 else "Kanan"]
-	var jarak_dari_tengah := (road_width * 0.5) + 6.2
+	# Keep the full house and roof footprint clear of both the main road and sidewalk.
+	# A 9.15 m center setback leaves about 2.6 m between the largest roof overhang and sidewalk edge.
+	var jarak_dari_tengah: float = (road_width * 0.5) + 9.15
 	var posisi_x: float = sisi * jarak_dari_tengah if is_nan(x_override) else x_override
 	rumah.position = Vector3(posisi_x, 0.0, z_pos)
 	rumah.rotation.y = -PI * 0.5 if sisi > 0.0 else PI * 0.5
@@ -59,6 +61,8 @@ func build_house(sisi: float, z_pos: float, seed_idx: int, x_override: float = N
 	# Jalur paving menghubungkan undakan tiap rumah ke trotoar tanpa menutup gerbang pagar.
 	var walkway_start: float = dalam * 0.5 + 1.12
 	var walkway_end: float = 6.05
+	if is_nan(x_override):
+		walkway_end = maxf(6.05, absf(posisi_x) - (road_width * 0.5 + 2.4))
 	var walkway_length: float = maxf(0.8, walkway_end - walkway_start)
 	var walkway_center: float = (walkway_start + walkway_end) * 0.5
 	geometry.create_box("JalurPavingRumah", Vector3(0.0, -0.015, walkway_center), Vector3(1.32, 0.07, walkway_length), Color("#656361"), false, rumah, "res://assets/textures/world/stone_pavers.png")

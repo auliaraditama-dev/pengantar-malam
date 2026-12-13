@@ -270,11 +270,13 @@ func _build_ratna_alley_details() -> void:
 	# Rumah utama tetap 8,2 x 8,2 m; kontrakan tambahan mengisi gang di sisi jalan akses.
 	var unit_names: Array[String] = ["KontrakanGang03", "KontrakanGang05", "KontrakanGang06", "KontrakanGang07"]
 	var unit_numbers: Array[String] = ["03", "05", "06", "07"]
+	# Posisi lokal dibatasi agar rumah terluar tetap di luar badan jalan dan trotoar utama.
+	# Rumah pada x=25.5 sebelumnya berada di world x=-4.5, sehingga massanya memotong aspal.
 	var unit_positions: Array[Vector3] = [
-		Vector3(12.0, 0.0, 5.9),
-		Vector3(21.0, 0.0, 5.9),
-		Vector3(16.5, 0.0, -5.9),
-		Vector3(25.5, 0.0, -5.9)
+		Vector3(8.5, 0.0, 5.9),
+		Vector3(17.5, 0.0, 5.9),
+		Vector3(10.5, 0.0, -5.9),
+		Vector3(19.5, 0.0, -5.9)
 	]
 	for unit_index in range(unit_positions.size()):
 		_build_ratna_alley_house(unit_names[unit_index], unit_numbers[unit_index], unit_positions[unit_index], unit_index)

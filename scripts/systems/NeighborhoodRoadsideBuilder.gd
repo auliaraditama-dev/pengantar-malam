@@ -28,12 +28,13 @@ func build_road_surface() -> void:
 	amber_reflect_mat.emission = Color("#493a22")
 	amber_reflect_mat.emission_energy_multiplier = 0.35
 
-	# Bahu jalan, garis tepi, dan saluran drainase kontinu.
+	# Garis tepi, drainase, dan kedua bibir trotoar memiliki bukaan di akses kawasan.
 	for side in [-1.0, 1.0]:
-		geometry.create_box("GarisTepiJalan_%s" % int(side), Vector3(side * (road_width * 0.5 - 0.22), 0.017, -road_length * 0.5), Vector3(0.08, 0.025, road_length), Color("#c5c0aa"), false, output_root)
-		geometry.create_box("SaluranAir_%s" % int(side), Vector3(side * 6.65, -0.02, -road_length * 0.5), Vector3(0.48, 0.1, road_length), Color("#292f30"), false, output_root, "res://assets/textures/world/concrete_worn.png")
-		geometry.create_box("KurbDalamTrotoar_%s" % int(side), Vector3(side * (road_width * 0.5 + 0.08), 0.06, -road_length * 0.5), Vector3(0.16, 0.12, road_length), Color("#777879"), false, output_root, "res://assets/textures/world/concrete_worn.png")
-		geometry.create_box("BibirTrotoar_%s" % int(side), Vector3(side * 6.36, 0.07, -road_length * 0.5), Vector3(0.22, 0.28, road_length), Color("#66686a"), false, output_root, "res://assets/textures/world/concrete_worn.png")
+		var access_intervals: Array[Vector2] = _road_access_intervals(side)
+		_build_segmented_roadside_feature("GarisTepiJalan_%s" % int(side), side * (road_width * 0.5 - 0.22), 0.017, 0.08, 0.025, Color("#c5c0aa"), "", access_intervals)
+		_build_segmented_roadside_feature("SaluranAir_%s" % int(side), side * 6.65, -0.02, 0.48, 0.1, Color("#292f30"), "res://assets/textures/world/concrete_worn.png", access_intervals)
+		_build_segmented_roadside_feature("KurbDalamTrotoar_%s" % int(side), side * (road_width * 0.5 + 0.08), 0.06, 0.16, 0.12, Color("#777879"), "res://assets/textures/world/concrete_worn.png", access_intervals)
+		_build_segmented_roadside_feature("BibirTrotoar_%s" % int(side), side * 6.36, 0.07, 0.22, 0.28, Color("#66686a"), "res://assets/textures/world/concrete_worn.png", access_intervals)
 
 	# Marka tengah reflektif dan mata kucing setiap beberapa meter.
 	for index in range(int(ceil(road_length / 10.0))):
@@ -47,12 +48,13 @@ func build_road_surface() -> void:
 	for side in [-1.0, 1.0]:
 		for index in range(int(ceil(road_length / 8.0))):
 			var z_mid := -float(index) * 8.0 - 4.0
+			if _is_road_access_opening(side, z_mid):
+				continue
 			geometry.create_visual_box("NatTrotoar_%s_%03d" % [int(side), index], Vector3(side * 4.95, 0.006, z_mid), Vector3(2.35, 0.012, 0.045), geometry.create_material(Color("#34383b")), output_root)
 			if index % 3 == 0:
 				geometry.create_visual_box("KisiDrainase_%s_%03d" % [int(side), index], Vector3(side * 6.65, 0.035, z_mid), Vector3(0.36, 0.035, 0.9), _concrete_mat, output_root)
 				for grate_line in range(4):
 					geometry.create_visual_box("SlotKisi_%s_%03d_%d" % [int(side), index, grate_line], Vector3(side * 6.65, 0.057, z_mid - 0.32 + float(grate_line) * 0.21), Vector3(0.3, 0.012, 0.045), geometry.create_material(Color("#25292c")), output_root)
-
 	# Retak, tambalan aspal dan genangan kecil diletakkan di luar jalur utama roda.
 	var patch_positions := [Vector3(-2.25, 0.012, -64.0), Vector3(1.7, 0.012, -146.0), Vector3(-1.4, 0.012, -230.0), Vector3(2.3, 0.012, -372.0), Vector3(-2.0, 0.012, -435.0)]
 	for index in range(patch_positions.size()):
@@ -88,6 +90,49 @@ func build_road_surface() -> void:
 	build_road_sign(Vector3(-7.8, 0.0, -78.0), "GANG HAJI SOMAD", "RUMAH NO. 04  →", Color("#53634d"))
 	build_road_sign(Vector3(7.8, 0.0, -326.0), "POS RONDA", "DESA SUKAMATI", Color("#4a5960"))
 	build_road_sign(Vector3(-7.8, 0.0, -452.0), "JALAN BUNTU", "RUMAH TUA", Color("#624b3f"))
+
+
+func _road_access_intervals(side: float) -> Array[Vector2]:
+	var intervals: Array[Vector2] = []
+	if side < 0.0:
+		intervals.append(Vector2(-183.5, -176.5)) # Akses permukiman Bu Ratna.
+	else:
+		intervals.append(Vector2(-346.0, -334.0)) # JalanDesa Pos Ronda menggantikan trotoar sisi ini.
+		intervals.append(Vector2(-474.32, -471.08)) # Apron menuju driveway gerbang Rumah Tua.
+	return intervals
+
+
+func _is_road_access_opening(side: float, z_pos: float) -> bool:
+	for interval: Vector2 in _road_access_intervals(side):
+		if z_pos >= interval.x and z_pos <= interval.y:
+			return true
+	return false
+
+
+func _build_segmented_roadside_feature(feature_name: String, x_pos: float, y_pos: float, width: float, height: float, color: Color, texture_path: String, openings: Array[Vector2]) -> void:
+	var cursor_z: float = 0.0
+	var segment_index: int = 0
+	for interval: Vector2 in openings:
+		var opening_min: float = maxf(-road_length, interval.x)
+		var opening_max: float = minf(0.0, interval.y)
+		if opening_max <= -road_length or opening_min >= 0.0 or opening_max >= cursor_z:
+			continue
+		if opening_max < cursor_z:
+			_build_roadside_feature_segment(feature_name, segment_index, x_pos, y_pos, width, height, opening_max, cursor_z, color, texture_path)
+			segment_index += 1
+		cursor_z = minf(cursor_z, opening_min)
+	if cursor_z > -road_length:
+		_build_roadside_feature_segment(feature_name, segment_index, x_pos, y_pos, width, height, -road_length, cursor_z, color, texture_path)
+
+
+func _build_roadside_feature_segment(feature_name: String, segment_index: int, x_pos: float, y_pos: float, width: float, height: float, z_min: float, z_max: float, color: Color, texture_path: String) -> void:
+	var segment_length: float = z_max - z_min
+	if segment_length <= 0.001:
+		return
+	var segment_name: String = "%s_%02d" % [feature_name, segment_index]
+	geometry.create_box(segment_name, Vector3(x_pos, y_pos, (z_min + z_max) * 0.5), Vector3(width, height, segment_length), color, false, output_root, texture_path)
+
+
 func build_road_sign(pos: Vector3, title_text: String, sub_text: String, panel_color: Color) -> void:
 	var sign_root := Node3D.new()
 	sign_root.name = "Rambu_%s" % title_text.replace(" ", "")
@@ -198,12 +243,13 @@ func build_roadside_stall() -> void:
 	pelanggan_kanan.call("set_walk_route", rute_pelanggan, 0.48, 1.25)
 	pelanggan_kanan.call("play_action", "greet", 1.4)
 func build_old_house_approach() -> void:
-	# Jalan masuk berbatu, pagar tua dan tumbuhan liar mengarahkan pemain ke Rumah Tua.
+	# Pagar tua dan tumbuhan liar mengarahkan pemain; permukaan jalan dibuat oleh builder Rumah Tua.
 	var approach := Node3D.new()
 	approach.name = "HalamanRumahTua"
 	approach.position = Vector3(12.0, 0.0, -480.0)
 	output_root.add_child(approach)
-	geometry.create_box("JalanMasukRumahTua", Vector3(0, -0.045, 8.9), Vector3(5.8, 0.09, 7.8), Color("#393a37"), false, approach, "res://assets/textures/world/stone_pavers.png")
+	# Lantai porch, JalurMasukGerbang, dan parkiran dibuat builder Rumah Tua;
+	# hindari mesh jalan visual kedua yang coplanar di atas ketiga permukaan itu.
 	# The mansion has a concrete perimeter wall; avoid overlaying a second, conflicting wooden fence.
 	for side in [-1.0, 1.0]:
 		for stone_index in range(4):

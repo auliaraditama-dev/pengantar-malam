@@ -65,8 +65,10 @@ func _bangun_jalanan_dan_lingkungan() -> void:
 		var panjang_aktual: float = minf(panjang_segmen, panjang_jalan_z - float(index) * panjang_segmen)
 		var z_pusat: float = -(float(index) * panjang_segmen + panjang_aktual * 0.5)
 		_buat_balok("Aspal_%02d" % index, Vector3(0.0, -0.1, z_pusat), Vector3(lebar_jalan, 0.2, panjang_aktual), Color("#242428"), true, null, tekstur_aspal_path)
-		_buat_balok("TrotoarKiri_%02d" % index, Vector3(-(lebar_jalan * 0.5 + 1.2), -0.125, z_pusat), Vector3(2.4, 0.25, panjang_aktual), Color("#38383d"), true, null, "res://assets/textures/world/stone_pavers.png")
-		_buat_balok("TrotoarKanan_%02d" % index, Vector3(lebar_jalan * 0.5 + 1.2, -0.125, z_pusat), Vector3(2.4, 0.25, panjang_aktual), Color("#38383d"), true, null, "res://assets/textures/world/stone_pavers.png")
+		var segment_z_min: float = z_pusat - panjang_aktual * 0.5
+		var segment_z_max: float = z_pusat + panjang_aktual * 0.5
+		_buat_trotoar_tersegmentasi(-1.0, index, segment_z_min, segment_z_max)
+		_buat_trotoar_tersegmentasi(1.0, index, segment_z_min, segment_z_max)
 	# Tanah dasar bersegmen 25 m mencakup Z +35 sampai -560; atasnya berada di Y=-0.02.
 	var z_awal_tanah: float = 35.0
 	var panjang_tanah: float = panjang_jalan_z + 55.0
@@ -77,12 +79,16 @@ func _bangun_jalanan_dan_lingkungan() -> void:
 		var panjang_aktual: float = minf(panjang_segmen_tanah, panjang_tanah - mulai)
 		var z_pusat: float = z_awal_tanah - mulai - panjang_aktual * 0.5
 		_buat_balok("Tanah_%02d" % index, Vector3(0.0, -0.17, z_pusat), Vector3(ukuran_tanah, 0.3, panjang_aktual), Color("#141a14"), true, null, "res://assets/textures/world/mud_grass.png")
-	# Jalan sambungan mengisi celah antara jalan utama Z=0 dan pelataran teras Z=7..14.
-	_buat_balok("DrivewayGudang", Vector3(3.2, -0.077, 3.5), Vector3(8.0, 0.16, 7.1), Color("#343238"), true, null, "res://assets/textures/world/concrete_worn.png")
-	_buat_balok("TerasGudang", Vector3(7.5, -0.077, 10.5), Vector3(12.0, 0.16, 7.0), Color("#343238"), true, null, "res://assets/textures/world/stone_pavers.png")
-	_buat_balok("AksesBuRatna", Vector3(-15.0, -0.077, -180.0), Vector3(30.0, 0.16, 7.0), Color("#343238"), true, null, "res://assets/textures/world/stone_pavers.png")
-	_buat_balok("AksesPosRonda", Vector3(5.0, -0.077, -340.0), Vector3(12.0, 0.16, 10.0), Color("#343238"), true, null, "res://assets/textures/world/concrete_worn.png")
-	_buat_balok("AksesRumahTua", Vector3(5.0, -0.077, -474.0), Vector3(16.0, 0.16, 8.0), Color("#343238"), true, null, "res://assets/textures/world/stone_pavers.png")
+	# Driveway masuk dari ujung jalan (Z=0), tetap di luar footprint dinding gudang (X>=4).
+	_buat_balok("DrivewayGudang", Vector3(1.4, -0.08, 4.0), Vector3(4.4, 0.16, 8.0), Color("#343238"), true, null, "res://assets/textures/world/concrete_worn.png")
+	# Teras mulai tepat di ujung driveway dan bersambung dengan lantai gudang pada Z=8.
+	_buat_balok("TerasGudang", Vector3(6.75, -0.08, 11.5), Vector3(13.5, 0.16, 7.0), Color("#343238"), true, null, "res://assets/textures/world/stone_pavers.png")
+	# Jalur dari teras Bu Ratna ke bibir jalan; tidak lagi tertanam di rumah atau menutupi setengah lajur.
+	_buat_balok("AksesBuRatna", Vector3(-13.865, -0.08, -180.0), Vector3(20.27, 0.16, 7.0), Color("#343238"), true, null, "res://assets/textures/world/stone_pavers.png")
+	# Sambungan selebar celah antara aspal utama dan permukaan JalanDesa (X=4..16).
+	_buat_balok("AksesPosRonda", Vector3(3.875, -0.08, -340.0), Vector3(0.25, 0.16, 10.0), Color("#343238"), true, null, "res://assets/textures/world/concrete_worn.png")
+	# Apron Rumah Tua mengikuti lebar driveway gerbang dan hanya melintasi bahu/trotoar kanan.
+	_buat_balok("AksesRumahTua", Vector3(6.15, -0.08, -472.7), Vector3(4.84, 0.16, 3.24), Color("#343238"), true, null, "res://assets/textures/world/stone_pavers.png")
 
 	for index in range(int(ceil(panjang_jalan_z / 10.0))):
 		var z_line := -float(index) * 10.0 - 5.0
@@ -119,6 +125,40 @@ func _bangun_jalanan_dan_lingkungan() -> void:
 
 	# Satu lampu khusus menandai mulut Gang Haji Somad dan berkedip tidak teratur.
 	_infrastructure_builder.build_power_pole(-1.0, -85.0, true, true)
+
+
+func _buat_trotoar_tersegmentasi(sisi: float, segmen_index: int, z_min: float, z_max: float) -> void:
+	var bukaan: Array[Vector2] = []
+	if sisi < 0.0:
+		bukaan.append(Vector2(-183.5, -176.5)) # Akses rumah Bu Ratna.
+	else:
+		bukaan.append(Vector2(-474.32, -471.08)) # Apron gerbang Rumah Tua.
+		bukaan.append(Vector2(-346.0, -334.0)) # Bidang JalanDesa menggantikan trotoar di area ini.
+
+	var posisi_z: float = z_min
+	var bagian_index: int = 0
+	for interval: Vector2 in bukaan:
+		var bukaan_min: float = maxf(z_min, interval.x)
+		var bukaan_max: float = minf(z_max, interval.y)
+		if bukaan_max <= bukaan_min or bukaan_max <= posisi_z:
+			continue
+		if bukaan_min > posisi_z:
+			_buat_bagian_trotoar(sisi, segmen_index, bagian_index, posisi_z, bukaan_min)
+			bagian_index += 1
+		posisi_z = maxf(posisi_z, bukaan_max)
+	if posisi_z < z_max:
+		_buat_bagian_trotoar(sisi, segmen_index, bagian_index, posisi_z, z_max)
+
+
+func _buat_bagian_trotoar(sisi: float, segmen_index: int, bagian_index: int, z_min: float, z_max: float) -> void:
+	var panjang: float = z_max - z_min
+	if panjang <= 0.001:
+		return
+	var sisi_nama: String = "Kiri" if sisi < 0.0 else "Kanan"
+	var nama: String = "Trotoar%s_%02d_%02d" % [sisi_nama, segmen_index, bagian_index]
+	var x_pos: float = sisi * (lebar_jalan * 0.5 + 1.2)
+	var z_pos: float = (z_min + z_max) * 0.5
+	_buat_balok(nama, Vector3(x_pos, -0.125, z_pos), Vector3(2.4, 0.25, panjang), Color("#38383d"), true, null, "res://assets/textures/world/stone_pavers.png")
 
 
 func _berada_di_area_khusus(z_pos: float, sisi: float) -> bool:
