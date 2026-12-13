@@ -19,6 +19,7 @@ Status mencerminkan hasil pemeriksaan pada 13 Desember 2026. PASS berarti diuji 
 - [PASS] Refactor P2.2 mempertahankan hierarki serta jumlah node menu, dan menguji buka/tutup panel kontrol, Escape, serta koneksi aksi mulai dan keluar.
 - [PASS] Smoke test AI P2.3 menjaga jumlah/detail visual hantu, memeriksa aktivasi pengejaran, arah ke target bebas rintangan, stun/pelepasan stun, dan penghentian pengejaran.
 - [PASS] Refactor P2.4 menghilangkan wrapper physics tanpa collision, mempertahankan semua 247 collision shape, mesh, dimensi/posisi marka, lampu, partikel, dan interaksi roadside.
+- [PASS] Sweep P2.5 pada commit P2.2–P2.4 menjalankan import, parse, smoke test, seluruh runner P1, dan integrasi gameplay stage 1–7 dengan 0 kegagalan.
 
 ## Pemeriksaan manual — wajib sebelum menyatakan playthrough lolos
 
@@ -37,8 +38,8 @@ Status mencerminkan hasil pemeriksaan pada 13 Desember 2026. PASS berarti diuji 
 
 ## Ringkasan status
 
-- PASS: 15
+- PASS: 16
 - FAIL: 0
 - NOT TESTED: 12
 
-Automated runner terakhir setelah P2.4: `P1_SUMMARY|PASS=91|FAIL=0|NOT_TESTED=0`. Angka ini menghitung hasil kasus dan pemeriksaan runner otomatis, bukan assertion individual atau item manual pada daftar di atas.
+Automated runner terakhir setelah P2.5: `P1_SUMMARY|PASS=91|FAIL=0|NOT_TESTED=0`. Angka ini menghitung hasil kasus dan pemeriksaan runner otomatis, bukan assertion individual atau item manual pada daftar di atas.

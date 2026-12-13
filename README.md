@@ -105,7 +105,7 @@ $env:APPDATA = "$PWD\.godot\godot_appdata"
 
 Runner menggunakan GDScript bawaan Godot tanpa framework eksternal. Untuk menjalankan test suite dan smoke test saja, jalankan `godot --headless --path . --scene res://tests/P1TestRunner.tscn --quit-after 3600`. Rincian validasi dan batas pemeriksaan ada di [docs/P1-system-validation.md](docs/P1-system-validation.md); status checklist regresi ada di [docs/P1-regression-checklist.md](docs/P1-regression-checklist.md).
 
-Profil baseline pembangunan lingkungan headless bisa diulang dengan `godot --headless --path . --scene res://tools/profile_neighborhood.tscn`. Probe mencatat waktu instansiasi/build, statistik frame headless, jumlah node, body, collision shape, mesh, dan body statis yang tidak memiliki collider.
+Profil baseline pembangunan lingkungan headless bisa diulang dengan `godot --headless --path . --scene res://tools/profile_neighborhood.tscn`. Probe mencatat waktu instansiasi/build, statistik frame headless, jumlah node, body, collision shape, mesh, dan body statis yang tidak memiliki collider. Hasil refactor P2 tercatat di `docs/P2.1-neighborhood-refinement.md`, `docs/P2.2-main-menu-refinement.md`, `docs/P2.3-ghost-ai-refinement.md`, `docs/P2.4-collision-performance.md`, dan `docs/P2.5-regression-results.md`.
 
 
 ## Pembaruan aset lingkungan dan audio
