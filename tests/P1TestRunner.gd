@@ -2,6 +2,7 @@ extends Node
 
 const MISSION_TEST_SUITE: Script = preload("res://tests/MissionManagerTests.gd")
 const PROLOG_WORLD: PackedScene = preload("res://scenes/levels/PrologWorld.tscn")
+const MAIN_MENU_SCENE: PackedScene = preload("res://scenes/main/MainMenu.tscn")
 const RESOURCE_EXTENSIONS: Array[String] = ["gd", "tscn", "tres", "gdshader", "png", "wav", "ogg", "glb", "ttf", "otf"]
 
 var _passed: int = 0
@@ -34,6 +35,7 @@ func _run_suite() -> void:
 	_scan_project_resources("res://")
 	if _failed == 0:
 		_pass("All project resources load (%d resources)." % _loaded_resources)
+	await _run_main_menu_smoke_test()
 
 	MissionManager.call("reset_progress")
 	MissionManager.call("start_prolog")
@@ -117,6 +119,66 @@ func _count_neighborhood_node_types(node: Node, counts: Dictionary) -> void:
 		counts[type_name] = int(counts[type_name]) + 1
 	for child: Node in node.get_children():
 		_count_neighborhood_node_types(child, counts)
+
+
+func _run_main_menu_smoke_test() -> void:
+	var menu: Control = MAIN_MENU_SCENE.instantiate() as Control
+	if menu == null:
+		_fail("MainMenu.tscn instantiates")
+		return
+	add_child(menu)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var menu_counts: Dictionary = {"nodes": 0, "Button": 0, "Label": 0, "PanelContainer": 0}
+	_count_neighborhood_node_types(menu, menu_counts)
+	print("MAIN_MENU_BASELINE|root_children=%d|nodes=%d|buttons=%d|labels=%d|panels=%d" % [
+		menu.get_child_count(), menu_counts["nodes"], menu_counts["Button"], menu_counts["Label"], menu_counts["PanelContainer"]
+	])
+	_check(menu.get_child_count() == 4, "Main menu root hierarchy stays unchanged")
+	_check(int(menu_counts["nodes"]) == 114, "Main menu generated-node count stays unchanged")
+	_check(int(menu_counts["Button"]) == 4, "Main menu button count stays unchanged")
+	_check(int(menu_counts["Label"]) == 47, "Main menu label count stays unchanged")
+	_check(int(menu_counts["PanelContainer"]) == 4, "Main menu panel count stays unchanged")
+	var controls_button: Button = menu.find_child("ControlsButton", true, false) as Button
+	var controls_overlay: Control = menu.find_child("ControlsOverlay", true, false) as Control
+	var start_button: Button = menu.find_child("StartButton", true, false) as Button
+	var close_button: Button
+	var quit_button: Button
+	for button_node: Node in menu.find_children("*", "Button", true, false):
+		var candidate: Button = button_node as Button
+		if candidate != null and "TUTUP" in candidate.text:
+			close_button = candidate
+		elif candidate != null and "KELUAR" in candidate.text:
+			quit_button = candidate
+	var view_builder: MainMenuViewBuilder = menu.get("_view_builder") as MainMenuViewBuilder
+	var navigation: MainMenuNavigationController = menu.get("_navigation_controller") as MainMenuNavigationController
+	var transition: MainMenuSceneTransition = menu.get("_scene_transition") as MainMenuSceneTransition
+	_check(menu.find_child("StartButton", true, false) is Button, "Main menu start button exists")
+	_check(controls_button != null and controls_overlay != null and close_button != null, "Main menu controls overlay controls exist")
+	_check(start_button != null and view_builder != null and transition != null, "Main menu start action handlers exist")
+	if start_button != null and view_builder != null and transition != null:
+		_check(start_button.is_connected("pressed", Callable(view_builder, "_emit_start_requested")), "Start button connects to the view action signal")
+		_check(view_builder.start_requested.is_connected(Callable(transition, "start_game")), "Start action connects to the scene transition handler")
+	_check(quit_button != null and view_builder != null and transition != null, "Main menu quit action handlers exist")
+	if quit_button != null and view_builder != null and transition != null:
+		_check(quit_button.is_connected("pressed", Callable(view_builder, "_emit_quit_requested")), "Quit button connects to the view action signal")
+		_check(view_builder.quit_requested.is_connected(Callable(transition, "quit_game")), "Quit action connects to the scene transition handler")
+	_check(navigation != null, "Main menu navigation handler is initialized")
+	if controls_button != null and controls_overlay != null and close_button != null:
+		controls_button.emit_signal("pressed")
+		_check(controls_overlay.visible, "Controls button opens its overlay")
+		close_button.emit_signal("pressed")
+		_check(not controls_overlay.visible, "Close button closes its overlay")
+		controls_button.emit_signal("pressed")
+		var cancel_event := InputEventAction.new()
+		cancel_event.action = &"ui_cancel"
+		cancel_event.pressed = true
+		menu.call("_unhandled_input", cancel_event)
+		_check(not controls_overlay.visible, "Escape closes the controls overlay")
+	_check(menu.get_node_or_null("Atmosphere") != null, "Main menu keeps its backdrop node")
+	_check(menu.get_node_or_null("SafeMargin") != null, "Main menu keeps its responsive content root")
+	menu.queue_free()
+	await get_tree().process_frame
 
 
 func _run_prolog_escape_integration() -> void:

@@ -16,10 +16,11 @@ Status mencerminkan hasil pemeriksaan pada 13 Desember 2026. PASS berarti diuji 
 - [PASS] Integrasi stage 6–7 menyalakan pengejaran, membuka jalan setelah tiga dobrakan, menyelesaikan stage 7 di zona jalan, lalu memicu ending tepat satu kali.
 - [PASS] Pemulihan scene saat stage 6 mengembalikan state pengejaran dan zona aman tanpa menyelesaikan stage 7.
 - [PASS] Refactor P2.1 mempertahankan jumlah node/mesh/collision/lampu/partikel/label/audio dan jalur roadside interaction.
+- [PASS] Refactor P2.2 mempertahankan hierarki serta jumlah node menu, dan menguji buka/tutup panel kontrol, Escape, serta koneksi aksi mulai dan keluar.
 
 ## Pemeriksaan manual — wajib sebelum menyatakan playthrough lolos
 
-- [NOT TESTED] Main menu, navigasi tombol, dan transisi ke prolog.
+- [NOT TESTED] Tampilan menu pada resolusi berbeda dan transisi permainan nyata dari tombol mulai sampai prolog.
 - [NOT TESTED] Awal prolog: urutan scan paket gudang, jumpscare, gembok, dan objective.
 - [NOT TESTED] Dialog, subtitle, telepon, dan kamera HP selama alur misi.
 - [NOT TESTED] Inventaris paket melalui input pemain dan tampilan visual paket di motor.
@@ -34,8 +35,8 @@ Status mencerminkan hasil pemeriksaan pada 13 Desember 2026. PASS berarti diuji 
 
 ## Ringkasan status
 
-- PASS: 12
+- PASS: 13
 - FAIL: 0
 - NOT TESTED: 12
 
-Automated runner terakhir: `P1_SUMMARY|PASS=57|FAIL=0|NOT_TESTED=0`. Angka ini menghitung hasil kasus dan pemeriksaan runner otomatis, bukan assertion individual atau item manual pada daftar di atas.
+Automated runner terakhir setelah P2.2: `P1_SUMMARY|PASS=76|FAIL=0|NOT_TESTED=0`. Angka ini menghitung hasil kasus dan pemeriksaan runner otomatis, bukan assertion individual atau item manual pada daftar di atas.

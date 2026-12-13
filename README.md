@@ -62,6 +62,8 @@ Jika pemain tertangkap, permainan mengulang seluruh prolog. Posisi checkpoint ti
 
 `PrologWorldController.gd` mengatur scene dunia. `NeighborhoodBuilder.gd` menjadi orchestrator untuk jalan prosedural; `NeighborhoodResidentialBuilder.gd`, `NeighborhoodInfrastructureBuilder.gd`, `NeighborhoodRoadsideBuilder.gd`, dan `NeighborhoodAtmosphereBuilder.gd` membangun area sesuai tanggung jawabnya, dengan `NeighborhoodGeometryFactory.gd` sebagai pembuat mesh, material, dan collision bersama. `GreyboxLevel.gd` mengatur state cerita dan interaksi satu lokasi; `GreyboxLevelBuilder.gd` menyediakan geometri umum, sedangkan builder gudang, Bu Ratna, desa, dan Rumah Tua membangun lokasi masing-masing. `PrologRoadStop.gd` dan `CutsceneMotorMogok.gd` menangani titik kedatangan dan kejadian di rute.
 
+Menu utama memakai `MainMenuController.gd` sebagai orchestrator tipis. `MainMenuViewBuilder.gd` membangun layout dan menerapkan penyesuaian ukuran, `MainMenuNavigationController.gd` menangani panel kontrol dan input Escape, sedangkan `MainMenuSceneTransition.gd` menangani mulai permainan dan keluar. Menu saat ini tidak menyediakan panel pengaturan audio; pemutaran audio tetap menjadi tanggung jawab `AudioManager` dan tidak ditambahkan sebagai fitur baru dalam refactor ini.
+
 ## Batas tanggung jawab sistem
 
 - `GameManager` menangani state aplikasi dan komunikasi ke UI. Audio serta progres misi tidak disimpan di singleton ini.
