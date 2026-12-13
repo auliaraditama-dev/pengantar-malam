@@ -117,6 +117,8 @@ Profil baseline pembangunan lingkungan headless bisa diulang dengan `godot --hea
 
 Preset Windows x86_64 tersedia di `export_presets.cfg`. Untuk membangun dan menjalankan smoke test executable dari direktori terisolasi, gunakan `tools/export_windows.ps1`; prosedur serta cakupan uji dijelaskan di [docs/P3.2-windows-export.md](docs/P3.2-windows-export.md). Hasil export tersimpan pada `build/windows/` dan tidak masuk Git.
 
+Profil windowed untuk menu, gudang, desa, Rumah Tua, pengejaran, dan pelarian dapat dijalankan dengan `tools/profile_release.ps1`; cakupan dan hasil pada mesin pengujian saat ini ada di [docs/P3.3-performance-profile.md](docs/P3.3-performance-profile.md). Profil ini tidak melakukan optimasi otomatis dan tidak menggantikan pengujian pada perangkat target.
+
 
 ## Pembaruan aset lingkungan dan audio
 
