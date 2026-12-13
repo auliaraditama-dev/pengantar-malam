@@ -13,7 +13,7 @@ var gudang_sudah_digembok: bool = false
 var siap_keluar_gudang: bool = false
 var prolog_mode: bool = false
 var prolog_progress: int = 0
-var _antrean_tujuan: Array[String] = ["Bu Ratna", "Pos Ronda", "Rumah Tua"]
+var _antrean_tujuan: Array[String] = MISSION_CATALOG.delivery_destinations.duplicate()
 var _indeks_tujuan: int = 0
 var nama_paket_di_tangan: String = ""
 var paket_dari_gudang_di_tangan: bool = false
@@ -23,9 +23,16 @@ var paket_di_motor: Array[Dictionary] = []
 var paket_ids_sudah_diserahkan: Array[String] = []
 var paket_tujuan_siap: bool = false
 var pos_ronda_event_selesai: bool = false
+var _catalog_is_valid: bool = false
 
 
 func _ready() -> void:
+	var catalog_issues: PackedStringArray = MISSION_CATALOG.validate_catalog()
+	for issue: String in catalog_issues:
+		push_error("Katalog misi tidak valid: %s" % issue)
+	_catalog_is_valid = catalog_issues.is_empty()
+	if not _catalog_is_valid:
+		return
 	var warehouse_definition := _get_mission_for_stage(1)
 	if warehouse_definition == null:
 		push_error("Katalog misi tidak memiliki definisi stage gudang.")
@@ -33,16 +40,6 @@ func _ready() -> void:
 	total_paket_gudang = warehouse_definition.required_package_count
 	if warehouse_definition.required_package_ids.size() != total_paket_gudang or total_paket_gudang != MISSION_CATALOG.package_manifest.size():
 		push_error("Manifest paket dan kebutuhan misi gudang tidak cocok.")
-	var known_package_ids: Dictionary = {}
-	for package_resource: Resource in MISSION_CATALOG.package_manifest:
-		var package_definition := package_resource as DeliveryPackageDefinition
-		if package_definition == null or package_definition.package_id.is_empty() or known_package_ids.has(package_definition.package_id):
-			push_error("Manifest paket berisi definisi kosong atau ID duplikat.")
-			continue
-		known_package_ids[package_definition.package_id] = true
-	for package_id: String in warehouse_definition.required_package_ids:
-		if not known_package_ids.has(package_id):
-			push_error("Paket wajib gudang '%s' tidak tersedia pada manifest." % package_id)
 
 func reset_progress() -> void:
 	paket_terscan = 0
@@ -71,6 +68,9 @@ func reset_progress() -> void:
 
 
 func start_prolog() -> void:
+	if not _catalog_is_valid:
+		push_error("Prolog tidak dapat dimulai karena katalog misi tidak valid.")
+		return
 	prolog_mode = true
 
 
@@ -90,28 +90,33 @@ func record_warehouse_scan() -> int:
 	return paket_terscan
 
 
-func complete_stage(stage_id: int) -> void:
+func can_complete_stage(stage_id: int) -> bool:
+	return _catalog_is_valid and stage_id == prolog_progress + 1 and _get_mission_for_stage(stage_id) != null
+
+
+func complete_stage(stage_id: int) -> bool:
+	if not _catalog_is_valid:
+		return false
 	if stage_id <= prolog_progress:
-		return
-	if stage_id != prolog_progress + 1 or _get_mission_for_stage(stage_id) == null:
+		return false
+	if not can_complete_stage(stage_id):
 		push_warning("Transisi misi ditolak: stage %d tidak mengikuti progres %d." % [stage_id, prolog_progress])
-		return
+		return false
 	prolog_progress = stage_id
 	prolog_stage_completed.emit(prolog_progress)
 	mission_changed.emit(get_active_mission_definition())
+	return true
 
 
 func _get_mission_for_stage(stage_id: int) -> MissionDefinition:
-	for mission_resource: Resource in MISSION_CATALOG.missions:
-		var definition := mission_resource as MissionDefinition
+	for definition: MissionDefinition in MISSION_CATALOG.missions:
 		if definition != null and definition.stage_id == stage_id:
 			return definition
 	return null
 
 
 func get_active_mission_definition() -> MissionDefinition:
-	for mission_resource: Resource in MISSION_CATALOG.missions:
-		var definition := mission_resource as MissionDefinition
+	for definition: MissionDefinition in MISSION_CATALOG.missions:
 		if definition == null:
 			continue
 		if definition.stage_id > prolog_progress:
@@ -120,8 +125,7 @@ func get_active_mission_definition() -> MissionDefinition:
 
 
 func get_mission_definition(mission_id: String) -> MissionDefinition:
-	for mission_resource: Resource in MISSION_CATALOG.missions:
-		var definition := mission_resource as MissionDefinition
+	for definition: MissionDefinition in MISSION_CATALOG.missions:
 		if definition == null:
 			continue
 		if definition.mission_id == mission_id:
@@ -130,18 +134,16 @@ func get_mission_definition(mission_id: String) -> MissionDefinition:
 
 
 func get_delivery_definition(destination: String) -> MissionDefinition:
-	for mission_resource: Resource in MISSION_CATALOG.missions:
-		var definition := mission_resource as MissionDefinition
+	for definition: MissionDefinition in MISSION_CATALOG.missions:
 		if definition == null or definition.destination != destination:
 			continue
-		if definition.required_package_ids.size() == definition.required_package_count and definition.required_package_count > 0:
+		if definition.accepts_package_handover:
 			return definition
 	return null
 
 
 func get_package_definition(package_id: String) -> DeliveryPackageDefinition:
-	for package_resource: Resource in MISSION_CATALOG.package_manifest:
-		var definition := package_resource as DeliveryPackageDefinition
+	for definition: DeliveryPackageDefinition in MISSION_CATALOG.package_manifest:
 		if definition != null and definition.package_id == package_id:
 			return definition
 	return null
@@ -171,15 +173,22 @@ func restore_checkpoint_mission_state(stage_id: int) -> void:
 		pos_ronda_event_selesai = false
 		return
 	if stage_id >= 6:
-		var old_house_index: int = _antrean_tujuan.find("Rumah Tua")
-		if old_house_index >= 0:
-			_indeks_tujuan = old_house_index
+		_indeks_tujuan = _antrean_tujuan.size()
+		paket_di_motor.clear()
+		paket_terscan = 0
+		paket_ids_sudah_diserahkan.clear()
+		for definition: DeliveryPackageDefinition in MISSION_CATALOG.package_manifest:
+			if definition != null and not definition.package_id.is_empty():
+				paket_ids_sudah_diserahkan.append(definition.package_id)
 		_clear_package_hand()
 		paket_tujuan_siap = false
+		_sinkronkan_tampilan_paket_motor()
 
 
 func mulai_bawa_paket_gudang(paket_id: String) -> bool:
 	if sedang_bawa_paket or paket_id.is_empty():
+		return false
+	if not _is_cargo_inventory_valid():
 		return false
 	var package_definition := get_package_definition(paket_id)
 	if package_definition == null:
@@ -212,21 +221,49 @@ func _paket_id_sudah_dicatat(paket_id: String) -> bool:
 	return false
 
 
+func _is_package_records_valid(records: Array[Dictionary], reserved_package_ids: Dictionary, expected_destination: String = "") -> bool:
+	var known_ids: Dictionary = reserved_package_ids.duplicate()
+	for parcel: Dictionary in records:
+		var package_id: String = str(parcel.get("id", ""))
+		var package_definition: DeliveryPackageDefinition = get_package_definition(package_id)
+		var parcel_slot: Variant = parcel.get("slot", -1)
+		if package_definition == null or known_ids.has(package_id) or typeof(parcel_slot) != TYPE_INT:
+			return false
+		if str(parcel.get("tujuan", "")) != package_definition.destination or int(parcel_slot) != package_definition.cargo_slot:
+			return false
+		if not expected_destination.is_empty() and package_definition.destination != expected_destination:
+			return false
+		known_ids[package_id] = true
+	return true
+
+
+func _is_cargo_inventory_valid() -> bool:
+	var reserved_package_ids: Dictionary = {}
+	for package_id: String in paket_ids_sudah_diserahkan:
+		if get_package_definition(package_id) == null or reserved_package_ids.has(package_id):
+			return false
+		reserved_package_ids[package_id] = true
+	return _is_package_records_valid(paket_di_motor, reserved_package_ids)
+
+
+func _is_hand_inventory_valid(expected_destination: String = "") -> bool:
+	var reserved_package_ids: Dictionary = {}
+	for package_id: String in paket_ids_sudah_diserahkan:
+		if get_package_definition(package_id) == null or reserved_package_ids.has(package_id):
+			return false
+		reserved_package_ids[package_id] = true
+	if not _is_package_records_valid(paket_di_motor, reserved_package_ids):
+		return false
+	for parcel: Dictionary in paket_di_motor:
+		reserved_package_ids[str(parcel.get("id", ""))] = true
+	return _is_package_records_valid(paket_di_tangan_data, reserved_package_ids, expected_destination)
+
+
 func muat_paket_gudang_ke_motor() -> bool:
 	if not sedang_bawa_paket or not paket_dari_gudang_di_tangan or paket_di_tangan_data.is_empty():
 		return false
-	var ids_masuk: Dictionary = {}
-	for parcel: Dictionary in paket_di_tangan_data:
-		var paket_id: String = str(parcel.get("id", ""))
-		var package_definition := get_package_definition(paket_id)
-		if package_definition == null or ids_masuk.has(paket_id) or paket_id in paket_ids_sudah_diserahkan:
-			return false
-		if str(parcel.get("tujuan", "")) != package_definition.destination or int(parcel.get("slot", -1)) != package_definition.cargo_slot:
-			return false
-		for paket_di_motor_saat_ini: Dictionary in paket_di_motor:
-			if str(paket_di_motor_saat_ini.get("id", "")) == paket_id:
-				return false
-		ids_masuk[paket_id] = true
+	if not _is_cargo_inventory_valid() or not _is_hand_inventory_valid():
+		return false
 	for parcel: Dictionary in paket_di_tangan_data:
 		paket_di_motor.append(parcel.duplicate(true))
 	paket_di_motor.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("slot", 0)) < int(b.get("slot", 0)))
@@ -240,8 +277,10 @@ func muat_paket_gudang_ke_motor() -> bool:
 func ambil_paket_untuk_tujuan(nama_tujuan: String) -> bool:
 	if not paket_tujuan_siap or sedang_bawa_paket or nama_tujuan != get_tujuan_aktif():
 		return false
+	if not _is_cargo_inventory_valid():
+		return false
 	var delivery_definition := get_delivery_definition(nama_tujuan)
-	if delivery_definition == null:
+	if delivery_definition == null or (prolog_mode and not can_complete_stage(delivery_definition.stage_id)):
 		return false
 	var matching_indices: Array[int] = []
 	var found_package_ids: Dictionary = {}
@@ -253,14 +292,15 @@ func ambil_paket_untuk_tujuan(nama_tujuan: String) -> bool:
 			found_package_ids[package_id] = true
 	if matching_indices.size() != delivery_definition.required_package_count:
 		return false
-	matching_indices.reverse()
-	var picked_packages: Array[Dictionary] = []
-	for index: int in matching_indices:
-		picked_packages.push_front(paket_di_motor[index].duplicate(true))
-		paket_di_motor.remove_at(index)
 	for expected_package_id: String in delivery_definition.required_package_ids:
 		if not found_package_ids.has(expected_package_id):
 			return false
+	var picked_packages: Array[Dictionary] = []
+	for index: int in matching_indices:
+		picked_packages.append(paket_di_motor[index].duplicate(true))
+	matching_indices.reverse()
+	for index: int in matching_indices:
+		paket_di_motor.remove_at(index)
 	paket_di_tangan_data = picked_packages
 	paket_di_tangan_data.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("slot", 0)) < int(b.get("slot", 0)))
 	paket_terscan = paket_di_motor.size()
@@ -279,6 +319,8 @@ func kembalikan_paket_ke_motor() -> bool:
 		return false
 	if paket_dari_gudang_di_tangan:
 		return muat_paket_gudang_ke_motor()
+	if not _is_cargo_inventory_valid() or not _is_hand_inventory_valid():
+		return false
 	for parcel: Dictionary in paket_di_tangan_data:
 		paket_di_motor.append(parcel.duplicate(true))
 	paket_di_motor.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("slot", 0)) < int(b.get("slot", 0)))
@@ -292,9 +334,13 @@ func kembalikan_paket_ke_motor() -> bool:
 func buka_tujuan_paket() -> bool:
 	if _indeks_tujuan >= _antrean_tujuan.size() or paket_terscan <= 0 or sedang_bawa_paket:
 		return false
+	if not _is_cargo_inventory_valid():
+		return false
 	var tujuan: String = get_tujuan_aktif()
 	var delivery_definition := get_delivery_definition(tujuan)
 	if delivery_definition == null or prolog_progress < delivery_definition.unlock_after_stage:
+		return false
+	if prolog_mode and not can_complete_stage(delivery_definition.stage_id):
 		return false
 	var available_package_ids: Dictionary = {}
 	for parcel: Dictionary in paket_di_motor:
@@ -315,8 +361,12 @@ func serahkan_paket_tujuan(nama_tujuan: String) -> bool:
 		return false
 	if paket_dari_gudang_di_tangan or paket_di_tangan_data.is_empty():
 		return false
+	if not _is_cargo_inventory_valid() or not _is_hand_inventory_valid(nama_tujuan):
+		return false
 	var delivery_definition := get_delivery_definition(nama_tujuan)
-	if delivery_definition == null or paket_di_tangan_data.size() != delivery_definition.required_package_count:
+	if delivery_definition == null or not delivery_definition.accepts_package_handover or paket_di_tangan_data.size() != delivery_definition.required_package_count:
+		return false
+	if prolog_mode and not can_complete_stage(delivery_definition.stage_id):
 		return false
 	var paket_id_terlihat: Dictionary = {}
 	for parcel: Dictionary in paket_di_tangan_data:
@@ -333,16 +383,20 @@ func serahkan_paket_tujuan(nama_tujuan: String) -> bool:
 	_clear_package_hand()
 	paket_tujuan_siap = false
 	_indeks_tujuan += 1
-	complete_stage(delivery_definition.stage_id)
+	if prolog_mode and not complete_stage(delivery_definition.stage_id):
+		push_error("Serah-terima tervalidasi tetapi transaksi stage %d gagal di-commit." % delivery_definition.stage_id)
+		return false
 	return true
 
 
-func catat_event_pos_ronda_selesai() -> void:
+func catat_event_pos_ronda_selesai() -> bool:
 	if pos_ronda_event_selesai or prolog_progress < 4 or get_tujuan_aktif() != "Pos Ronda":
-		return
+		return false
+	if prolog_mode and not can_complete_stage(5):
+		return false
 	pos_ronda_event_selesai = true
 	_indeks_tujuan += 1
-	complete_stage(5)
+	return not prolog_mode or complete_stage(5)
 
 
 func _clear_package_hand() -> void:

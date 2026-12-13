@@ -38,7 +38,10 @@ Peta semi-terbuka memiliki jalan utama sepanjang sekitar 540 meter, permukiman d
 1. **Gudang:** ambil tiga paket—dua paket cokelat untuk Bu Ratna dan satu paket merah untuk Rumah Tua. Bawa paket satu per satu melewati pintu, muat ke motor, lalu selesaikan kejadian gudang.
 2. **Rumah Bu Ratna:** berkendara ke sekitar `(-30, 0, -180)`, turun dekat rumah No. 04, ambil dua paket cokelat dari motor, lalu ketuk pintu untuk menyerahkannya.
 3. **Pos Ronda:** berkendara ke sekitar `(10, 0, -340)`, periksa papan jalan dan pos ronda yang kosong, lalu buka HP dan tatap hantu di atap selama setengah detik. HP retak dan rute menuju Rumah Tua terbuka; tidak ada paket yang diserahkan di pos.
-4. **Rumah Tua:** berkendara ke sekitar `(12, 0, -480)`. Setelah motor mogok, ambil paket merah dari jok dan letakkan di meja ruang tamu. Tahan hantu dengan flash HP, dobrak pintu dapur tiga kali, lalu lari melalui jalan setapak berpagar hingga mencapai jalan raya.
+4. **Rumah Tua — stage 6:** berkendara ke sekitar `(12, 0, -480)`. Setelah motor mogok, ambil paket merah dari jok, buka gerbang dan pintu rumah, lalu serahkan paket di meja ruang tamu. Stage ini baru selesai setelah serah-terima paket berhasil.
+5. **Pelarian — stage 7:** setelah paket diterima, tahan hantu dengan flash HP, dobrak pintu dapur tiga kali, lalu lari melalui jalan setapak berpagar. Stage terakhir dan ending baru aktif saat pemain mencapai jalan raya.
+
+Jika pemain tertangkap, permainan mengulang seluruh prolog. Posisi checkpoint tidak disimpan sebagai progres permanen; sistem save/load belum tersedia.
 
 ## Struktur proyek
 
@@ -62,7 +65,7 @@ Peta semi-terbuka memiliki jalan utama sepanjang sekitar 540 meter, permukiman d
 ## Batas tanggung jawab sistem
 
 - `GameManager` menangani state aplikasi dan komunikasi ke UI. Audio serta progres misi tidak disimpan di singleton ini.
-- `MissionManager` menjadi pemilik state paket, checkpoint, dan progres prolog. Perpindahan stage hanya menerima tahap berikutnya yang terdaftar. `PrologMissionCatalog.tres` menyimpan definisi stage dan manifest paket, lalu diperiksa saat manager aktif.
+- `MissionManager` menjadi pemilik state paket, titik pemulihan prolog, dan progres stage. Perpindahan stage hanya menerima tahap berikutnya yang terdaftar. Serah-terima memvalidasi paket dan stage sebelum mengubah inventaris. `PrologMissionCatalog.tres` menyimpan tujuh definisi stage serta manifest paket dan divalidasi saat manager aktif. Tertangkap mengulang seluruh prolog; belum ada save/load permanen.
 - `AudioManager` memiliki player SFX/ambience, prioritas suara, dan fallback audio prosedural. `MotorAudioController` memutar mesin melalui player terpisah supaya ambience dunia tetap berjalan sendiri.
 - `MotorController.gd` menangani input, fisika, kamera berkendara, dan transisi naik/turun. `MotorAudioController.gd`, `MotorCargoVisuals.gd`, `MotorVisualEnhancer.gd`, dan `MotorFirstPersonView.gd` menangani audio serta animasi visual tanpa mengambil alih collision motor.
 - Builder level berbagi fungsi geometri, tetapi isi empat area misi dipisahkan ke script lokasi. Callback interaksi tetap diarahkan ke `GreyboxLevel` sebagai pemilik event cerita.
@@ -89,13 +92,14 @@ Model motor dapat menggantikan visual di `scenes/entities/MotorHonda.tscn`. Pert
 
 ## Pemeriksaan
 
-Impor resource proyek melalui editor Godot atau jalankan:
+Jalankan import resource, pemeriksaan parsing, automated tests, dan smoke test `PrologWorld` dengan Godot 4.7.2:
 
-```sh
-godot --headless --editor --import --path .
+```powershell
+$env:APPDATA = "$PWD\.godot\godot_appdata"
+.\tools\check_godot_project.ps1 -GodotExecutable "D:\Program Files\Godot\Godot_v4.7.2-stable_mono_win64_console.exe"
 ```
 
-Folder `tests/` belum tersedia, jadi pemeriksaan otomatis statis dan smoke test belum dapat dijalankan dari proyek ini.
+Runner menggunakan GDScript bawaan Godot tanpa framework eksternal. Untuk menjalankan test suite dan smoke test saja, jalankan `godot --headless --path . --scene res://tests/P1TestRunner.tscn --quit-after 3600`. Rincian validasi dan batas pemeriksaan ada di [docs/P1-system-validation.md](docs/P1-system-validation.md); status checklist regresi ada di [docs/P1-regression-checklist.md](docs/P1-regression-checklist.md).
 
 
 ## Pembaruan aset lingkungan dan audio

@@ -34,6 +34,8 @@ var _boleh_akhiri_di_jalan: bool = false
 var _is_active: bool = true
 var _old_gate_body: StaticBody3D
 var _old_front_door_pivot: Node3D
+var _old_front_door_interaction: StaticBody3D
+var _old_back_door: StaticBody3D
 var _old_gate_open: bool = false
 var _old_front_door_open: bool = false
 var _warehouse_door_left: StaticBody3D
@@ -69,6 +71,8 @@ func _ready() -> void:
 	_warehouse_lock_visual = _builder.warehouse_lock_visual
 	_old_gate_body = _builder.old_gate
 	_old_front_door_pivot = _builder.old_front_door_pivot
+	_old_front_door_interaction = _builder.old_front_door_interaction
+	_old_back_door = _builder.old_house_back_door
 
 	match act_id:
 		1:
@@ -99,7 +103,10 @@ func _ready() -> void:
 			3:
 				GameManager.tampilkan_subtitle("Periksa rumah kosong di samping pos ronda, lalu sorot atapnya dengan kamera HP.", 5.0)
 			4:
-				GameManager.tampilkan_subtitle("Gerbang rumah terkunci. Geser gerbang beton, buka pintu utama, lalu antar paket merah ke meja ruang tamu.", 5.0)
+				if prolog_mode and MissionManager.prolog_progress >= 6:
+					GameManager.tampilkan_subtitle("Pintu belakang sudah terbuka—larilah dari hantu sampai ke jalan raya!", 4.5)
+				else:
+					GameManager.tampilkan_subtitle("Gerbang rumah terkunci. Geser gerbang beton, buka pintu utama, lalu antar paket merah ke meja ruang tamu.", 5.0)
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _physics_process(delta: float) -> void:
@@ -158,11 +165,42 @@ func activate() -> void:
 			GameManager.tampilkan_subtitle("Periksa rumah kosong di samping pos ronda, lalu sorot atapnya dengan kamera HP.", 5.0)
 		4:
 			AudioManager.set_ambience("detak_jam.ogg")
-			GameManager.tampilkan_subtitle("Taruh paket merah di meja ruang tamu.", 4.0)
+			if prolog_mode and MissionManager.prolog_progress >= 6:
+				GameManager.tampilkan_subtitle("Lari dari hantu sampai mencapai jalan raya!", 4.0)
+			else:
+				GameManager.tampilkan_subtitle("Taruh paket merah di meja ruang tamu.", 4.0)
 
 
 func deactivate() -> void:
 	_is_active = false
+
+
+func restore_escape_state() -> void:
+	if act_id != 4 or not prolog_mode or MissionManager.prolog_progress < 6:
+		return
+	_is_active = true
+	_act4_package_set = true
+	_old_gate_open = true
+	_old_front_door_open = true
+	jumlah_dobrakan = 3
+	_boleh_akhiri_di_jalan = true
+	if is_instance_valid(_old_gate_body):
+		_old_gate_body.position.x = -7.25
+		_old_gate_body.set_deferred("collision_layer", 0)
+		_old_gate_body.set_deferred("collision_mask", 0)
+		_old_gate_body.set("prompt_text", "Gerbang terbuka")
+	if is_instance_valid(_old_front_door_pivot):
+		_old_front_door_pivot.rotation.y = deg_to_rad(82.0)
+	if is_instance_valid(_old_front_door_interaction):
+		_old_front_door_interaction.set_deferred("collision_layer", 0)
+		_old_front_door_interaction.set_deferred("collision_mask", 0)
+	if is_instance_valid(_paket_merah_meja):
+		_paket_merah_meja.visible = true
+	if is_instance_valid(_old_back_door):
+		_old_back_door.queue_free()
+	if is_instance_valid(ghost):
+		ghost.call("mulai_mengejar", player)
+		ghost.call("percepat_pengejaran", ESCAPE_GHOST_CHASE_SPEED)
 
 
 func _lock_warehouse_from_interaction() -> void:
@@ -208,6 +246,9 @@ func _finish_warehouse_door_lock() -> void:
 
 func _on_backyard_exit(body: Node3D) -> void:
 	if not _boleh_akhiri_di_jalan or body != player:
+		return
+	if prolog_mode and not MissionManager.complete_stage(7):
+		push_warning("Pemain mencapai jalan raya, tetapi stage pelarian tidak dapat diselesaikan.")
 		return
 	_boleh_akhiri_di_jalan = false
 	if is_instance_valid(ghost):

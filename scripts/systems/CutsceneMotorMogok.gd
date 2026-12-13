@@ -1,5 +1,7 @@
 extends Area3D
 
+signal delivery_area_ready
+
 @onready var titik_berhenti: Marker3D = $TitikBerhentiMotor
 @onready var posisi_turun: Marker3D = $PosisiTurun
 @onready var cutscene_cam: Camera3D = $CutsceneCamera
@@ -140,7 +142,9 @@ func _selesaikan(motor: CharacterBody3D) -> void:
 func _setelah_turun_motor(motor: CharacterBody3D) -> void:
 	if not is_inside_tree() or not is_instance_valid(motor) or MissionManager.get_tujuan_aktif() != "Rumah Tua":
 		return
-	MissionManager.complete_stage(6)
-	MissionManager.buka_tujuan_paket()
+	if not MissionManager.buka_tujuan_paket():
+		push_warning("Paket Rumah Tua belum dapat dibuka setelah cutscene motor mogok.")
+		return
+	delivery_area_ready.emit()
 	GameManager.tampilkan_subtitle("Motor mogok di depan gerbang. Ambil paket merah dari rak, geser gerbang beton, buka pintu rumah, lalu antar paket ke meja ruang tamu.", 5.0)
 

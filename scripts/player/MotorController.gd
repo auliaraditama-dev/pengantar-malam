@@ -140,7 +140,7 @@ func _boleh_ambil_paket_tujuan() -> bool:
 		var jarak_ke_rumah: float = Vector2(global_position.x, global_position.z).distance_to(Vector2(-25.0, -180.0))
 		return MissionManager.prolog_progress >= 2 and MissionManager.prolog_progress <= 3 and jarak_ke_rumah <= 28.0
 	if tujuan == "Rumah Tua":
-		return MissionManager.prolog_progress >= 6 and has_meta("motor_mogok")
+		return MissionManager.prolog_progress == 5 and has_meta("motor_mogok")
 	return false
 
 

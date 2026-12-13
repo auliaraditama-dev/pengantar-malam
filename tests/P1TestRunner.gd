@@ -1,0 +1,214 @@
+extends Node
+
+const MISSION_TEST_SUITE: Script = preload("res://tests/MissionManagerTests.gd")
+const PROLOG_WORLD: PackedScene = preload("res://scenes/levels/PrologWorld.tscn")
+const RESOURCE_EXTENSIONS: Array[String] = ["gd", "tscn", "tres", "gdshader", "png", "wav", "ogg", "glb", "ttf", "otf"]
+
+var _passed: int = 0
+var _failed: int = 0
+var _loaded_resources: int = 0
+var _ending_signal_count: int = 0
+
+
+func _ready() -> void:
+	call_deferred("_run_suite")
+
+
+func _run_suite() -> void:
+	if not is_instance_valid(MissionManager) or not is_instance_valid(GameManager) or not is_instance_valid(AudioManager):
+		_fail("Project autoloads are available")
+		_finish()
+		return
+	_pass("Project autoloads are available")
+
+	var suite: RefCounted = MISSION_TEST_SUITE.new() as RefCounted
+	var summary: Dictionary = suite.call("run_all", MissionManager) as Dictionary
+	var passed_cases: Array = summary.get("passed", [])
+	var failed_cases: Array = summary.get("failed", [])
+	for case_name: String in passed_cases:
+		_pass("MissionManager: %s" % case_name)
+	for failed_case: Dictionary in failed_cases:
+		for failure: String in failed_case.get("failures", []):
+			_fail("MissionManager %s: %s" % [failed_case.get("name", "unknown case"), failure])
+
+	_scan_project_resources("res://")
+	if _failed == 0:
+		_pass("All project resources load (%d resources)." % _loaded_resources)
+
+	MissionManager.call("reset_progress")
+	MissionManager.call("start_prolog")
+	var world: Node3D = PROLOG_WORLD.instantiate() as Node3D
+	if world == null:
+		_fail("PrologWorld.tscn instantiates")
+		_finish()
+		return
+	add_child(world)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(world.get_node_or_null("Player") is CharacterBody3D, "PrologWorld player reference resolves")
+	_check(world.get_node_or_null("MotorHonda") is CharacterBody3D, "PrologWorld motorcycle reference resolves")
+	_check(world.get_node_or_null("CutsceneMogokArea") is Area3D, "Motor breakdown trigger resolves")
+	_check(world.get_node_or_null("Zona4_RumahTua") != null, "Old-house mission zone resolves")
+	var active_mission: MissionDefinition = MissionManager.call("get_active_mission_definition") as MissionDefinition
+	_check(active_mission != null and active_mission.stage_id == 1, "MissionManager initializes stage 1 in PrologWorld")
+	world.queue_free()
+	await get_tree().process_frame
+	await _run_prolog_escape_integration()
+	_finish()
+
+
+func _scan_project_resources(directory_path: String) -> void:
+	var directory: DirAccess = DirAccess.open(directory_path)
+	if directory == null:
+		_fail("Project resource directory opens: %s" % directory_path)
+		return
+	for child_directory: String in directory.get_directories():
+		if child_directory.begins_with("."):
+			continue
+		_scan_project_resources(directory_path.path_join(child_directory))
+	for file_name: String in directory.get_files():
+		if file_name.begins_with("."):
+			continue
+		var extension: String = file_name.get_extension().to_lower()
+		if extension not in RESOURCE_EXTENSIONS:
+			continue
+		var resource_path: String = directory_path.path_join(file_name)
+		var loaded_resource: Resource = ResourceLoader.load(resource_path)
+		if loaded_resource == null:
+			_fail("Resource loads: %s" % resource_path)
+		else:
+			_loaded_resources += 1
+
+
+func _run_prolog_escape_integration() -> void:
+	GameManager.call("reset_semua_progres")
+	MissionManager.call("start_prolog")
+	MissionManager.set("prolog_progress", 5)
+	MissionManager.set("_indeks_tujuan", 2)
+	MissionManager.set("paket_terscan", 1)
+	var red_parcel_cargo: Array[Dictionary] = [{"id": "paket_3", "tujuan": "Rumah Tua", "slot": 2}]
+	MissionManager.set("paket_di_motor", red_parcel_cargo)
+	var world: Node3D = PROLOG_WORLD.instantiate() as Node3D
+	if world == null:
+		_fail("Stage 6 integration scene instantiates")
+		return
+	add_child(world)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var player: CharacterBody3D = world.get_node("Player") as CharacterBody3D
+	var motor: CharacterBody3D = world.get_node("MotorHonda") as CharacterBody3D
+	var breakdown_area: Area3D = world.get_node("CutsceneMogokArea") as Area3D
+	var old_house: Node3D = world.get_node("Zona4_RumahTua") as Node3D
+	var ending_callback: Callable = Callable(self, "_on_ending_requested")
+	_ending_signal_count = 0
+	GameManager.ending_requested.connect(ending_callback)
+	motor.set("sedang_dikendarai", true)
+	motor.set("sedang_transisi", false)
+	motor.set("sedang_cutscene_jalan", true)
+	motor.global_position = old_house.to_global(Vector3(0.0, 0.0, 11.2))
+	player.global_position = old_house.to_global(Vector3(0.0, 0.0, 0.0))
+
+	var delivery_area_signal: Signal = Signal(breakdown_area, "delivery_area_ready")
+	breakdown_area.call("_selesaikan", motor)
+	await delivery_area_signal
+	# Dismount applies the production interaction cooldown; wait for it to expire
+	# before simulating the player's next E-key press.
+	await get_tree().create_timer(0.65).timeout
+	_check(int(MissionManager.get("prolog_progress")) == 5, "Motor breakdown does not complete stage 6")
+	_check(motor.get("sedang_dikendarai") == false, "Breakdown cutscene completes the motorcycle dismount")
+	_check(motor.has_meta("motor_mogok"), "Breakdown cutscene marks the motorcycle as stalled")
+	_check(bool(MissionManager.get("paket_tujuan_siap")), "Dismount opens the red-parcel pickup")
+	_check(bool(old_house.get("_is_active")), "Dismount activates the old-house zone")
+	_check(bool(motor.call("_boleh_ambil_paket_tujuan")), "Broken motorcycle allows package pickup only at progress 5")
+
+	motor.call("interact")
+	_check(bool(MissionManager.get("sedang_bawa_paket")), "Motor interaction moves the red parcel into hand inventory")
+	_check((MissionManager.get("paket_di_motor") as Array).is_empty(), "Successful pickup removes the red parcel from motor cargo")
+	_check(int(MissionManager.get("prolog_progress")) == 5, "Picking up the red parcel does not complete stage 6")
+
+	var gate: StaticBody3D = old_house.get_node("LevelEnvironmentBuilder/GerbangGeserRumahTua") as StaticBody3D
+	var front_door: StaticBody3D = old_house.get_node("LevelEnvironmentBuilder/InteraksiPintuUtamaRumahTua") as StaticBody3D
+	var delivery_table: StaticBody3D = old_house.get_node("LevelEnvironmentBuilder/MejaTengah") as StaticBody3D
+	old_house.call("_on_prop_interacted", gate)
+	old_house.call("_on_prop_interacted", front_door)
+	old_house.call("_on_prop_interacted", delivery_table)
+	_check(int(MissionManager.get("prolog_progress")) == 6, "Only red-parcel handover completes stage 6")
+	var escape_mission: MissionDefinition = MissionManager.call("get_active_mission_definition") as MissionDefinition
+	_check(escape_mission != null and escape_mission.stage_id == 7, "Package handover activates stage 7")
+
+	var kitchen_door: StaticBody3D = old_house.get_node("LevelEnvironmentBuilder/PintuDapurBelakang") as StaticBody3D
+	old_house.call("_on_prop_interacted", kitchen_door)
+	old_house.call("_on_prop_interacted", kitchen_door)
+	old_house.call("_on_prop_interacted", kitchen_door)
+	var ghost: CharacterBody3D = old_house.get("ghost") as CharacterBody3D
+	_check(int(old_house.get("jumlah_dobrakan")) == 3, "Three door hits unlock the escape route")
+	_check(bool(old_house.get("_boleh_akhiri_di_jalan")), "Escape route enables the road safe zone")
+	_check(ghost != null and bool(ghost.get("is_chasing")), "The ghost keeps chasing during the escape")
+	_check(int(MissionManager.get("prolog_progress")) == 6, "Breaking the kitchen door cannot skip stage 7")
+
+	old_house.call("_on_backyard_exit", player)
+	_check(int(MissionManager.get("prolog_progress")) == 7, "Road safe zone completes stage 7")
+	_check(bool(GameManager.get("_ending_started")), "Ending starts after reaching the road")
+	_check(_ending_signal_count == 1, "Ending signal emits once at the safe zone")
+	old_house.call("_on_backyard_exit", player)
+	_check(_ending_signal_count == 1, "Repeated safe-zone callback does not trigger ending twice")
+	GameManager.ending_requested.disconnect(ending_callback)
+	world.queue_free()
+	await get_tree().process_frame
+
+	GameManager.call("reset_semua_progres")
+	MissionManager.call("start_prolog")
+	MissionManager.set("prolog_progress", 6)
+	var restored_world: Node3D = PROLOG_WORLD.instantiate() as Node3D
+	if restored_world == null:
+		_fail("Stage 6 restore scene instantiates")
+		return
+	add_child(restored_world)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var restored_house: Node3D = restored_world.get_node("Zona4_RumahTua") as Node3D
+	var restored_ghost: CharacterBody3D = restored_house.get("ghost") as CharacterBody3D
+	_check(bool(restored_house.get("_boleh_akhiri_di_jalan")), "Restored stage 6 arms the escape safe zone")
+	_check(restored_ghost != null and bool(restored_ghost.get("is_chasing")), "Restored stage 6 resumes the ghost chase")
+	_check(restored_house.get_node_or_null("LevelEnvironmentBuilder/PintuDapurBelakang") == null, "Restored escape keeps the kitchen door open")
+	_check(str(MissionManager.call("get_tujuan_aktif")).is_empty(), "Restored escape keeps the delivery route closed")
+	_check(int(MissionManager.get("prolog_progress")) == 6, "Restoring escape does not complete stage 7")
+	var restored_player: CharacterBody3D = restored_world.get_node("Player") as CharacterBody3D
+	GameManager.reset_semua_progres()
+	MissionManager.start_prolog()
+	MissionManager.set("prolog_progress", 6)
+	# Restore the manager state again after reset, then run the same safe-zone completion path.
+	MissionManager.call("restore_checkpoint_mission_state", 6)
+	restored_house.call("_on_backyard_exit", restored_player)
+	_check(int(MissionManager.get("prolog_progress")) == 7, "Restored escape still completes stage 7 at the road")
+	_check(bool(GameManager.get("_ending_started")), "Restored escape starts ending only at the road")
+	restored_world.queue_free()
+	await get_tree().process_frame
+	GameManager.call("reset_semua_progres")
+
+
+func _on_ending_requested() -> void:
+	_ending_signal_count += 1
+
+
+func _check(condition: bool, description: String) -> void:
+	if condition:
+		_pass(description)
+	else:
+		_fail(description)
+
+
+func _pass(description: String) -> void:
+	_passed += 1
+	print("PASS | %s" % description)
+
+
+func _fail(description: String) -> void:
+	_failed += 1
+	push_error("FAIL | %s" % description)
+
+
+func _finish() -> void:
+	print("P1_SUMMARY|PASS=%d|FAIL=%d|NOT_TESTED=0" % [_passed, _failed])
+	get_tree().quit(0 if _failed == 0 else 1)

@@ -22,6 +22,8 @@ var warehouse_scare_zone: Area3D
 var old_house_package_on_table: StaticBody3D
 var old_gate: StaticBody3D
 var old_front_door_pivot: Node3D
+var old_front_door_interaction: StaticBody3D
+var old_house_back_door: StaticBody3D
 var warehouse_door_left: StaticBody3D
 var warehouse_door_right: StaticBody3D
 var warehouse_lock_prop: StaticBody3D

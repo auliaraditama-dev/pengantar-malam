@@ -8,6 +8,7 @@ const ROAD_STOP_SCRIPT: Script = preload("res://scripts/systems/PrologRoadStop.g
 @onready var zona_bu_ratna: Node3D = $Zona2_GangKontrakan
 @onready var zona_pos: Node3D = $Zona3_PosRonda
 @onready var zona_rumah: Node3D = $Zona4_RumahTua
+@onready var breakdown_area: Area3D = $CutsceneMogokArea
 
 var _palang_pos: StaticBody3D
 var _palang_rumah: StaticBody3D
@@ -18,6 +19,8 @@ func _ready() -> void:
 	AudioManager.set_ambience("malam_jangkrik.ogg")
 	if not MissionManager.prolog_stage_completed.is_connected(_on_prolog_stage_completed):
 		MissionManager.prolog_stage_completed.connect(_on_prolog_stage_completed)
+	if not breakdown_area.is_connected("delivery_area_ready", _on_old_house_delivery_area_ready):
+		breakdown_area.connect("delivery_area_ready", _on_old_house_delivery_area_ready)
 	_setup_langit_dan_cahaya_malam()
 	_pasangkan_lampu_gudang(Vector3(10.0, 0.0, 0.0), Vector3(2.8, 0.0, 11.0))
 	_configure_cameras()
@@ -30,6 +33,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(GameManager) and MissionManager.prolog_stage_completed.is_connected(_on_prolog_stage_completed):
 		MissionManager.prolog_stage_completed.disconnect(_on_prolog_stage_completed)
+	if is_instance_valid(breakdown_area) and breakdown_area.is_connected("delivery_area_ready", _on_old_house_delivery_area_ready):
+		breakdown_area.disconnect("delivery_area_ready", _on_old_house_delivery_area_ready)
 	var world_env: WorldEnvironment = get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if is_instance_valid(world_env):
 		world_env.environment = null
@@ -344,10 +349,10 @@ func _restore_checkpoint() -> void:
 			motor.set_meta("motor_mogok", true)
 			MissionManager.restore_checkpoint_mission_state(6)
 			motor.call("sync_cargo_display")
-			MissionManager.buka_tujuan_paket()
-			player.global_position = zona_rumah.to_global(Vector3(-0.8, 0.0, 10.9))
+			player.global_position = zona_rumah.to_global(Vector3(-0.8, 0.0, -8.2))
 			player.global_rotation = Vector3.ZERO
 			zona_rumah.call("activate")
+			zona_rumah.call("restore_escape_state")
 	_update_road_barriers()
 
 
@@ -370,8 +375,14 @@ func _on_prolog_stage_completed(stage: int) -> void:
 			zona_pos.call("deactivate")
 		6:
 			zona_rumah.call("activate")
-			MissionManager.buka_tujuan_paket()
+		7:
+			zona_rumah.call("activate")
 	_update_road_barriers()
+
+
+func _on_old_house_delivery_area_ready() -> void:
+	if MissionManager.prolog_progress == 5 and MissionManager.get_tujuan_aktif() == "Rumah Tua":
+		zona_rumah.call("activate")
 
 
 func _on_road_stop_entered(expected_progress: int, entrant: Node3D) -> bool:

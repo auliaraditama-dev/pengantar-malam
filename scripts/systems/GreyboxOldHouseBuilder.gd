@@ -61,7 +61,7 @@ func _build_old_house() -> void:
 	old_house_package_on_table = _make_box("PaketKotakMerah", Vector3(0, 1.05, -0.6), Vector3(0.55, 0.48, 0.55), Color("#8f2424"), false)
 	old_house_package_on_table.visible = false
 
-	_make_prop("PintuDapurBelakang", Vector3(0, 1.1, -10.5), Vector3(1.8, 2.2, 0.2), Color("#4c342f"), "break_door", "Dobrak pintu dapur")
+	old_house_back_door = _make_prop("PintuDapurBelakang", Vector3(0, 1.1, -10.5), Vector3(1.8, 2.2, 0.2), Color("#4c342f"), "break_door", "Dobrak pintu dapur")
 	_make_label("RUANG TAMU", Vector3(0.0, 2.3, 4.4), Color("#c5b4a0"))
 	_build_backyard_escape_path()
 
@@ -84,8 +84,8 @@ func _build_old_house() -> void:
 	_make_visual_box("DaunPintuUtamaRumahTua", Vector3(0.86, 1.14, 0.0), Vector3(1.72, 2.28, 0.18), Color("#40302b"), old_front_door_pivot, "res://assets/textures/world/weathered_wood.png")
 	_make_visual_box("PanelPintuMasukTua", Vector3(0.86, 1.14, -0.105), Vector3(1.42, 1.98, 0.035), Color("#604638"), old_front_door_pivot, "res://assets/textures/world/weathered_wood.png")
 	_make_visual_box("GagangPintuUtamaRumahTua", Vector3(1.48, 1.05, -0.13), Vector3(0.07, 0.16, 0.045), Color("#c29b5a"), old_front_door_pivot)
-	var interaksi_pintu_rumah_tua := _make_prop("InteraksiPintuUtamaRumahTua", Vector3(0.0, 1.15, 5.12), Vector3(1.9, 2.25, 0.44), Color("#3c302c"), "open_old_front_door", "Buka pintu rumah")
-	interaksi_pintu_rumah_tua.visible = false # Keep its collider, hide the duplicate block over the animated door leaf.
+	old_front_door_interaction = _make_prop("InteraksiPintuUtamaRumahTua", Vector3(0.0, 1.15, 5.12), Vector3(1.9, 2.25, 0.44), Color("#3c302c"), "open_old_front_door", "Buka pintu rumah")
+	old_front_door_interaction.visible = false # Keep its collider, hide the duplicate block over the animated door leaf.
 	_make_visual_box("JendelaPecahKiri", Vector3(-5.6, 2.0, 5.02), Vector3(1.25, 1.2, 0.08), Color("#172128"))
 	_make_visual_box("KusenJendelaPecahKiri", Vector3(-5.6, 2.0, 5.09), Vector3(1.42, 1.37, 0.1), Color("#3e302c"))
 	_make_visual_box("PapanJendelaMiring", Vector3(-5.6, 1.82, 5.2), Vector3(1.18, 0.14, 0.08), Color("#594135"), null, "res://assets/textures/world/weathered_wood.png")

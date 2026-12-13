@@ -9,3 +9,4 @@ extends Resource
 @export var required_package_count: int = 0
 @export var required_package_ids: Array[String] = []
 @export_range(0, 6) var unlock_after_stage: int = 0
+@export var accepts_package_handover: bool = false

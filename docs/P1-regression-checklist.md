@@ -1,0 +1,40 @@
+# Checklist regresi — P1
+
+Status mencerminkan hasil pemeriksaan pada 13 Desember 2026. PASS berarti diuji otomatis oleh runner P1; NOT TESTED berarti membutuhkan pemeriksaan manual atau belum dilakukan. Jangan mengubah status manual menjadi PASS sebelum memainkannya di Godot.
+
+## Otomatis
+
+- [PASS] Import dan parse scan project dengan Godot 4.7.2 berjalan tanpa error script/resource.
+- [PASS] Autoload `GameManager`, `MissionManager`, dan `AudioManager` tersedia.
+- [PASS] Katalog misi dimuat dan konfigurasi valid; konfigurasi cacat ditolak.
+- [PASS] `PrologWorld.tscn` dapat dimuat dan diinstansiasi; node pemain, motor, trigger motor mogok, dan zona Rumah Tua terhubung.
+- [PASS] Stage 1–7 aktif dan selesai berurutan; loncatan stage, stage tidak ditemukan, serta completion berulang ditolak.
+- [PASS] Paket salah tujuan, ID tidak dikenal, sudah diserahkan, serta inventaris duplikat ditolak tanpa perubahan state.
+- [PASS] Pengambilan paket sebelum stage aktif dan serah-terima ketika stage belum aktif atau sudah selesai ditolak tanpa perubahan state.
+- [PASS] Serah-terima Bu Ratna dan paket merah hanya berjalan sekali; serah-terima paket merah mengaktifkan stage 7.
+- [PASS] Cutscene mogok tidak menyelesaikan stage 6; turun motor membuka pengambilan paket tanpa menyelesaikan stage.
+- [PASS] Integrasi stage 6–7 menyalakan pengejaran, membuka jalan setelah tiga dobrakan, menyelesaikan stage 7 di zona jalan, lalu memicu ending tepat satu kali.
+- [PASS] Pemulihan scene saat stage 6 mengembalikan state pengejaran dan zona aman tanpa menyelesaikan stage 7.
+
+## Pemeriksaan manual — wajib sebelum menyatakan playthrough lolos
+
+- [NOT TESTED] Main menu, navigasi tombol, dan transisi ke prolog.
+- [NOT TESTED] Awal prolog: urutan scan paket gudang, jumpscare, gembok, dan objective.
+- [NOT TESTED] Dialog, subtitle, telepon, dan kamera HP selama alur misi.
+- [NOT TESTED] Inventaris paket melalui input pemain dan tampilan visual paket di motor.
+- [NOT TESTED] Kendali, collision, fisika, rem, belok, naik/turun motor dalam gameplay.
+- [NOT TESTED] Cutscene mogok secara visual/audio dan interaksi pemain setelah cooldown turun motor.
+- [NOT TESTED] Navigasi AI hantu ketika mengejar melalui lorong, sudut, pintu, serta transisi halaman belakang.
+- [NOT TESTED] Perilaku tertangkap dan pemulihan full prolog dalam sesi permainan nyata.
+- [NOT TESTED] Pintu/gerbang Rumah Tua, pengambilan paket merah, dan serah-terima melalui raycast/interaksi normal.
+- [NOT TESTED] Pelarian stage 7 melalui input pemain sampai zona aman.
+- [NOT TESTED] Visual/audio ending dan kondisi saat pemain mencapai batas jalan raya.
+- [NOT TESTED] Playthrough penuh dari gudang sampai ending dan pengulangan setelah game dimulai ulang.
+
+## Ringkasan status
+
+- PASS: 11
+- FAIL: 0
+- NOT TESTED: 12
+
+Automated runner terakhir: `P1_SUMMARY|PASS=44|FAIL=0|NOT_TESTED=0`. Angka ini menghitung hasil kasus dan pemeriksaan runner otomatis, bukan assertion individual atau item manual pada daftar di atas.

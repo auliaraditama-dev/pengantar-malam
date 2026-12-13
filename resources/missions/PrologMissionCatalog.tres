@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MissionCatalog" load_steps=13 format=3]
+[gd_resource type="Resource" script_class="MissionCatalog" load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/missions/MissionCatalog.gd" id="1_catalog"]
 [ext_resource type="Script" path="res://scripts/missions/MissionDefinition.gd" id="2_mission"]
@@ -21,7 +21,6 @@ mission_id = "bu_ratna_delivery"
 title = "Menuju Bu Ratna"
 objective = "Parkir di tepi jalan rumah No. 04, lalu ambil dua paket Bu Ratna dari jok motor."
 destination = "Bu Ratna"
-required_package_count = 2
 
 [sub_resource type="Resource" id="Mission_ratna_handover"]
 script = ExtResource("2_mission")
@@ -33,6 +32,7 @@ destination = "Bu Ratna"
 required_package_count = 2
 required_package_ids = Array[String](["paket_1", "paket_2"])
 unlock_after_stage = 1
+accepts_package_handover = true
 
 [sub_resource type="Resource" id="Mission_ronda"]
 script = ExtResource("2_mission")
@@ -55,11 +55,20 @@ script = ExtResource("2_mission")
 stage_id = 6
 mission_id = "old_house_escape"
 title = "Rumah di ujung bukit"
-objective = "Ambil paket merah, antar ke rumah tua, lalu lari ke jalan raya."
+objective = "Ambil paket merah dari motor mogok, buka gerbang dan pintu rumah, lalu serahkan paket."
 destination = "Rumah Tua"
 required_package_count = 1
 required_package_ids = Array[String](["paket_3"])
-unlock_after_stage = 6
+unlock_after_stage = 5
+accepts_package_handover = true
+
+[sub_resource type="Resource" id="Mission_old_house_road_escape"]
+script = ExtResource("2_mission")
+stage_id = 7
+mission_id = "old_house_road_escape"
+title = "Lari ke jalan raya"
+objective = "Dobrak pintu dapur dan larilah dari hantu sampai mencapai jalan raya."
+destination = "Rumah Tua"
 
 [sub_resource type="Resource" id="Package_bu_ratna_1"]
 script = ExtResource("3_package")
@@ -84,6 +93,6 @@ cargo_slot = 2
 
 [resource]
 script = ExtResource("1_catalog")
-missions = Array[Resource]([SubResource("Mission_warehouse"), SubResource("Mission_ratna"), SubResource("Mission_ratna_handover"), SubResource("Mission_ronda"), SubResource("Mission_escape_route"), SubResource("Mission_old_house")])
-package_manifest = Array[Resource]([SubResource("Package_bu_ratna_1"), SubResource("Package_bu_ratna_2"), SubResource("Package_rumah_tua")])
+missions = Array[ExtResource("2_mission")]( [SubResource("Mission_warehouse"), SubResource("Mission_ratna"), SubResource("Mission_ratna_handover"), SubResource("Mission_ronda"), SubResource("Mission_escape_route"), SubResource("Mission_old_house"), SubResource("Mission_old_house_road_escape")] )
+package_manifest = Array[ExtResource("3_package")]( [SubResource("Package_bu_ratna_1"), SubResource("Package_bu_ratna_2"), SubResource("Package_rumah_tua")] )
 delivery_destinations = PackedStringArray("Bu Ratna", "Pos Ronda", "Rumah Tua")
