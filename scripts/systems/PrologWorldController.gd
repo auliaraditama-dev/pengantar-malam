@@ -12,6 +12,8 @@ const ROAD_STOP_SCRIPT: Script = preload("res://scripts/systems/PrologRoadStop.g
 
 var _palang_pos: StaticBody3D
 var _palang_rumah: StaticBody3D
+var _zone_mood_id: int = -1
+var _zone_mood_tween: Tween
 
 
 func _ready() -> void:
@@ -28,6 +30,7 @@ func _ready() -> void:
 	_create_road_stop("PosRondaArrival", Vector3(5.0, 1.0, -340.0), 3)
 	_create_road_barriers()
 	_restore_checkpoint()
+	_set_zone_mood_for_progress(MissionManager.prolog_progress)
 
 
 func _exit_tree() -> void:
@@ -83,10 +86,64 @@ func _setup_langit_dan_cahaya_malam() -> void:
 	moon_light.shadow_bias = 0.055
 
 
+func set_zone_visual_mood(zone_id: int) -> void:
+	var world_env := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if world_env == null or world_env.environment == null or zone_id == _zone_mood_id:
+		return
+	var env: Environment = world_env.environment
+	var ambient_color: Color
+	var ambient_energy: float
+	var fog_color: Color
+	var fog_density: float
+	match zone_id:
+		1: # Gudang: bias baja kehijauan; neon tetap menjadi sumber kontras utama.
+			ambient_color = Color("#253236")
+			ambient_energy = 0.5
+			fog_color = Color("#11191c")
+			fog_density = 0.055
+		2: # Gang Bu Ratna: biru malam di luar, pendar TV dan lampu rumah lokal.
+			ambient_color = Color("#293449")
+			ambient_energy = 0.52
+			fog_color = Color("#0d121c")
+			fog_density = 0.06
+		3: # Sukamati: kabut biru lebih terasa, lampu pos tetap kuning redup.
+			ambient_color = Color("#24334a")
+			ambient_energy = 0.47
+			fog_color = Color("#0b1220")
+			fog_density = 0.075
+		4: # Rumah tua: nilai ambient terendah; flash dan lampu motor menjadi jangkar.
+			ambient_color = Color("#161b29")
+			ambient_energy = 0.4
+			fog_color = Color("#090d15")
+			fog_density = 0.09
+		_:
+			return
+	if _zone_mood_tween != null and _zone_mood_tween.is_running():
+		_zone_mood_tween.kill()
+	_zone_mood_id = zone_id
+	_zone_mood_tween = create_tween().set_parallel(true)
+	_zone_mood_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_zone_mood_tween.tween_property(env, "ambient_light_color", ambient_color, 1.4)
+	_zone_mood_tween.tween_property(env, "ambient_light_energy", ambient_energy, 1.4)
+	_zone_mood_tween.tween_property(env, "fog_light_color", fog_color, 1.4)
+	_zone_mood_tween.tween_property(env, "fog_density", fog_density, 1.4)
+
+
+func _set_zone_mood_for_progress(progress: int) -> void:
+	var zone_id: int = 1
+	if progress > 0 and progress <= 2:
+		zone_id = 2
+	elif progress > 2 and progress <= 4:
+		zone_id = 3
+	elif progress > 4:
+		zone_id = 4
+	set_zone_visual_mood(zone_id)
+
+
 func _pasangkan_lampu_gudang(pusat_gudang: Vector3, pos_motor: Vector3) -> void:
 	for offset_z: float in [-3.5, 3.5]:
 		var neon_pos: Vector3 = pusat_gudang + Vector3(0.0, 4.1, offset_z)
-		_buat_tabung_neon(neon_pos, Color("#dceeff"), 2.1, 12.0)
+		_buat_tabung_neon(neon_pos, Color("#d7e8df"), 2.1, 12.0)
 
 	var lampu_admin := OmniLight3D.new()
 	lampu_admin.name = "LampuMejaAdmin"
@@ -128,6 +185,14 @@ func _buat_tabung_neon(pos: Vector3, warna: Color, energi: float, jangkauan: flo
 	light.light_energy = energi
 	light.omni_range = jangkauan
 	add_child(light)
+	if pos.z > 1.0:
+		var flicker := light.create_tween().set_loops()
+		flicker.tween_interval(randf_range(2.8, 5.5))
+		flicker.tween_property(light, "light_energy", energi * 0.88, 0.045)
+		flicker.tween_property(light, "light_energy", energi, 0.075)
+		flicker.tween_interval(randf_range(0.08, 0.2))
+		flicker.tween_property(light, "light_energy", energi * 0.52, 0.055)
+		flicker.tween_property(light, "light_energy", energi, 0.095)
 
 
 func _configure_cameras() -> void:
@@ -378,6 +443,8 @@ func _on_prolog_stage_completed(stage: int) -> void:
 		7:
 			zona_rumah.call("activate")
 	_update_road_barriers()
+	var next_zone: int = 2 if stage <= 2 else (3 if stage <= 4 else 4)
+	set_zone_visual_mood(next_zone)
 
 
 func _on_old_house_delivery_area_ready() -> void:

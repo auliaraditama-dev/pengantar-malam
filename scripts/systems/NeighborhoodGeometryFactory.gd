@@ -2,6 +2,12 @@ class_name NeighborhoodGeometryFactory
 extends RefCounted
 
 const PSX_SURFACE_SHADER: Shader = preload("res://shaders/psx_surface.gdshader")
+const PAVER_TEXTURE_PATH := "res://assets/textures/world/stone_pavers.png"
+const ROOF_TEXTURE_PATH := "res://assets/textures/world/terracotta_roof.png"
+const PAVER_VARIANT_PATH := "res://assets/textures/world/stone_pavers_weathered.png"
+const ROOF_VARIANT_PATH := "res://assets/textures/world/terracotta_roof_weathered.png"
+
+static var _surface_grime_texture: Texture2D
 
 var output_root: Node3D
 
@@ -11,12 +17,58 @@ func configure(root: Node3D) -> void:
 
 
 func create_psx_material(warna: Color, tex_path: String = "", uv_scale: Vector3 = Vector3.ONE) -> Material:
-	if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
-		return create_material(warna, tex_path, uv_scale)
+	var resolved_texture := resolve_surface_texture(tex_path)
+	if not resolved_texture.is_empty() and ResourceLoader.exists(resolved_texture):
+		return create_material(warna, resolved_texture, uv_scale)
 	var material := ShaderMaterial.new()
 	material.shader = PSX_SURFACE_SHADER
 	material.set_shader_parameter("albedo", warna)
 	return material
+
+
+static func resolve_surface_texture(texture_path: String) -> String:
+	if texture_path.is_empty():
+		return texture_path
+	var variant_path := ""
+	if texture_path.get_file() == PAVER_TEXTURE_PATH.get_file():
+		variant_path = PAVER_VARIANT_PATH
+	elif texture_path.get_file() == ROOF_TEXTURE_PATH.get_file():
+		variant_path = ROOF_VARIANT_PATH
+	if not variant_path.is_empty() and ResourceLoader.exists(variant_path):
+		return variant_path
+	return texture_path
+
+
+static func apply_surface_wear(material: StandardMaterial3D, source_texture_path: String) -> void:
+	var source_file := source_texture_path.get_file()
+	if source_file not in [PAVER_TEXTURE_PATH.get_file(), ROOF_TEXTURE_PATH.get_file(), PAVER_VARIANT_PATH.get_file(), ROOF_VARIANT_PATH.get_file()]:
+		return
+	material.detail_enabled = true
+	material.detail_albedo = _get_surface_grime_texture()
+	material.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	material.detail_uv_layer = BaseMaterial3D.DETAIL_UV_1
+
+
+static func _get_surface_grime_texture() -> Texture2D:
+	if _surface_grime_texture != null:
+		return _surface_grime_texture
+	const texture_size := 64
+	var image := Image.create(texture_size, texture_size, false, Image.FORMAT_RGBA8)
+	for y in range(texture_size):
+		var v := float(y) / float(texture_size)
+		for x in range(texture_size):
+			var u := float(x) / float(texture_size)
+			# Integer-frequency harmonics wrap exactly at every edge, so the grime tile has no seam.
+			var broad := sin(TAU * (2.0 * u + v)) * cos(TAU * (u - 2.0 * v))
+			var medium := sin(TAU * (11.0 * u + 7.0 * v) + 0.8 * broad)
+			var grain := cos(TAU * (23.0 * u - 17.0 * v) + medium)
+			var value := clampf(0.84 + broad * 0.12 + medium * 0.065 + grain * 0.035, 0.52, 0.98)
+			var stain := clampf(0.18 + (0.5 - broad) * 0.38 + maxf(0.0, -medium) * 0.12, 0.12, 0.46)
+			image.set_pixel(x, y, Color(value, value, value, stain))
+	_surface_grime_texture = ImageTexture.create_from_image(image)
+	return _surface_grime_texture
+
+
 func create_box(nama: String, pos: Vector3, ukuran: Vector3, warna: Color, solid: bool, parent: Node3D = null, tex_path: String = "") -> Node3D:
 	var target_parent := output_root if parent == null else parent
 	var mesh_inst := MeshInstance3D.new()
@@ -63,12 +115,14 @@ func create_visual_box(nama: String, pos: Vector3, ukuran: Vector3, material: Ma
 	parent.add_child(visual)
 	return visual
 func create_material(warna: Color, tex_path: String = "", uv_scale: Vector3 = Vector3.ONE) -> StandardMaterial3D:
+	var resolved_texture := resolve_surface_texture(tex_path)
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color.WHITE.lerp(warna, 0.18) if not tex_path.is_empty() and ResourceLoader.exists(tex_path) else warna
+	material.albedo_color = Color.WHITE.lerp(warna, 0.18) if not resolved_texture.is_empty() and ResourceLoader.exists(resolved_texture) else warna
 	material.roughness = 1.0
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	material.uv1_scale = uv_scale
-	if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
-		material.albedo_texture = load(tex_path) as Texture2D
+	if not resolved_texture.is_empty() and ResourceLoader.exists(resolved_texture):
+		material.albedo_texture = load(resolved_texture) as Texture2D
 		material.uv1_triplanar = true
+		apply_surface_wear(material, tex_path)
 	return material

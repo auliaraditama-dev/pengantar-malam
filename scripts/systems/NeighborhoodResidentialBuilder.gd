@@ -1,6 +1,8 @@
 class_name NeighborhoodResidentialBuilder
 extends RefCounted
 
+const FOLIAGE_CUTOUT_SHADER: Shader = preload("res://shaders/psx_foliage_cutout.gdshader")
+
 var output_root: Node3D
 var geometry: NeighborhoodGeometryFactory
 var road_width: float
@@ -166,6 +168,17 @@ func build_house(sisi: float, z_pos: float, seed_idx: int, x_override: float = N
 	nomor.modulate = Color("#e5d5b7")
 	nomor.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	rumah.add_child(nomor)
+	if tipe_rumah == 1 and posmod(seed_idx, 3) == 1:
+		geometry.create_visual_box("PapanTamuWajibLapor", Vector3(0.0, 3.0, dalam * 0.5 + 0.12), Vector3(1.72, 0.3, 0.045), geometry.create_material(Color("#51483e"), wood_texture), rumah)
+		var guest_notice := Label3D.new()
+		guest_notice.name = "TulisanTamuWajibLapor"
+		guest_notice.text = "TAMU WAJIB LAPOR"
+		guest_notice.position = Vector3(0.0, 3.0, dalam * 0.5 + 0.15)
+		guest_notice.pixel_size = 0.003
+		guest_notice.font_size = 13
+		guest_notice.modulate = Color("#d8c5a1")
+		guest_notice.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		rumah.add_child(guest_notice)
 	var fixture_mat := geometry.create_material(Color("#ffdf9a") if lampu_menyala else Color("#50483d"))
 	fixture_mat.emission_enabled = lampu_menyala
 	fixture_mat.emission = Color("#ffc36d")
@@ -240,13 +253,53 @@ func build_house(sisi: float, z_pos: float, seed_idx: int, x_override: float = N
 			weed.position = Vector3(weed_side * (lebar * 0.5 + 0.35), 0.24, walkway_end - 0.45)
 			weed.material_override = geometry.create_material(Color("#29382c"))
 			rumah.add_child(weed)
+	# Patch daun alpha-cutout memecah bidang fasad tanpa menambah collider atau model berat.
+	if tipe_rumah == 2 or posmod(seed_idx, 6) == 1:
+		for vine_side: float in [-1.0, 1.0]:
+			_add_foliage_cutout(
+				rumah,
+				"RambatFasad_%s" % int(vine_side),
+				Vector3(vine_side * (lebar * 0.5 - 0.52), 0.88, dalam * 0.5 + 0.085),
+				Vector2(0.72, 1.72),
+				float(seed_idx) + vine_side
+			)
+	# Jemuran visual-only di sebagian kavling kontrakan; posisinya di sisi halaman agar jalur pintu tetap terbuka.
+	if tipe_rumah == 1 and posmod(seed_idx, 7) == 3 and walkway_end - walkway_start > 1.8:
+		var line_x: float = -lebar * 0.36
+		var line_z_start: float = walkway_start + 0.15
+		var line_z_end: float = walkway_end - 0.15
+		for pole_z in [line_z_start, line_z_end]:
+			geometry.create_visual_box("TiangJemuran_%s" % pole_z, Vector3(line_x, 0.95, pole_z), Vector3(0.08, 1.9, 0.08), geometry.create_material(Color("#494a46")), rumah)
+		geometry.create_visual_box("TaliJemuran", Vector3(line_x, 1.76, (line_z_start + line_z_end) * 0.5), Vector3(0.025, 0.025, line_z_end - line_z_start), geometry.create_material(Color("#8d8370")), rumah)
+		var laundry_colors: Array[Color] = [Color("#6a4641"), Color("#77705d"), Color("#344653")]
+		for laundry_index in range(3):
+			var laundry_z: float = line_z_start + 0.35 + float(laundry_index) * 0.55
+			if laundry_z >= line_z_end - 0.2:
+				continue
+			geometry.create_visual_box("KainJemuran_%d" % laundry_index, Vector3(line_x, 1.25, laundry_z), Vector3(0.035, 0.86, 0.46), geometry.create_material(laundry_colors[laundry_index]), rumah)
+
+
+func _add_foliage_cutout(parent: Node3D, patch_name: String, position: Vector3, size: Vector2, seed_value: float) -> void:
+	var patch := MeshInstance3D.new()
+	patch.name = patch_name
+	var plane := PlaneMesh.new()
+	plane.size = size
+	patch.mesh = plane
+	patch.position = position
+	var material := ShaderMaterial.new()
+	material.shader = FOLIAGE_CUTOUT_SHADER
+	material.set_shader_parameter("variation_seed", seed_value)
+	material.set_shader_parameter("leaf_shadow", Color("#182a1c"))
+	material.set_shader_parameter("leaf_lit", Color("#34452b"))
+	patch.material_override = material
+	parent.add_child(patch)
 
 
 func build_tree(sisi: float, z_pos: float, seed_idx: int) -> void:
 	var pohon := Node3D.new()
 	pohon.name = "Pohon_%03d_%s" % [seed_idx, "Kiri" if sisi < 0.0 else "Kanan"]
-	# Pohon ditaruh di dalam kavling, di luar bahu lampu dan drainase.
-	var offset_x: float = (road_width * 0.5) + randf_range(6.0, 7.2)
+	# Jalur pohon berada di luar tepi rumah dan jauh dari lengan lampu agar siluetnya tidak bertumpuk.
+	var offset_x: float = (road_width * 0.5) + randf_range(13.5, 14.8)
 	pohon.position = Vector3(sisi * offset_x, 0.0, z_pos)
 	# Putar siluet secara deterministik supaya barisan vegetasi tidak terlihat seperti prefab berulang.
 	pohon.rotation.y = deg_to_rad(float(posmod(seed_idx * 5, 8)) * 45.0)

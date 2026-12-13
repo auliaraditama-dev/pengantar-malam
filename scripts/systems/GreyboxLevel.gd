@@ -38,6 +38,7 @@ var _old_front_door_interaction: StaticBody3D
 var _old_back_door: StaticBody3D
 var _old_gate_open: bool = false
 var _old_front_door_open: bool = false
+var _old_front_door_locked: bool = false
 var _warehouse_door_left: StaticBody3D
 var _warehouse_door_right: StaticBody3D
 var _warehouse_lock_prop: StaticBody3D
@@ -182,6 +183,7 @@ func restore_escape_state() -> void:
 	_act4_package_set = true
 	_old_gate_open = true
 	_old_front_door_open = true
+	_old_front_door_locked = true
 	jumlah_dobrakan = 3
 	_boleh_akhiri_di_jalan = true
 	if is_instance_valid(_old_gate_body):
@@ -190,10 +192,11 @@ func restore_escape_state() -> void:
 		_old_gate_body.set_deferred("collision_mask", 0)
 		_old_gate_body.set("prompt_text", "Gerbang terbuka")
 	if is_instance_valid(_old_front_door_pivot):
-		_old_front_door_pivot.rotation.y = deg_to_rad(82.0)
+		_old_front_door_pivot.rotation.y = 0.0
 	if is_instance_valid(_old_front_door_interaction):
-		_old_front_door_interaction.set_deferred("collision_layer", 0)
-		_old_front_door_interaction.set_deferred("collision_mask", 0)
+		_old_front_door_interaction.set("prompt_text", "Pintu terkunci")
+		_old_front_door_interaction.set_deferred("collision_layer", 1)
+		_old_front_door_interaction.set_deferred("collision_mask", 1)
 	if is_instance_valid(_paket_merah_meja):
 		_paket_merah_meja.visible = true
 	if is_instance_valid(_old_back_door):
@@ -364,6 +367,9 @@ func _on_prop_interacted(prop: StaticBody3D) -> void:
 				gate_tween.tween_property(_old_gate_body, "position:x", -7.25, 1.45)
 				gate_tween.finished.connect(_finish_old_gate_open, CONNECT_ONE_SHOT)
 			elif interaction_id == "open_old_front_door":
+				if _old_front_door_locked:
+					GameManager.tampilkan_subtitle("Pintu utama mengunci dari dalam. Jalan keluar hanya lewat pintu dapur belakang!", 3.0)
+					return
 				if not _old_gate_open:
 					GameManager.tampilkan_subtitle("Buka gerbang beton terlebih dahulu.", 2.5)
 					return
@@ -395,6 +401,7 @@ func _on_prop_interacted(prop: StaticBody3D) -> void:
 				_act4_package_set = true
 				if is_instance_valid(_paket_merah_meja):
 					_paket_merah_meja.visible = true
+				_lock_old_front_door_after_delivery()
 				# Nonaktifkan interaksi meja tanpa menghapus objek mejanya
 				prop.collision_layer = 0
 				GameManager.kirim_chat_hp("Nomor Tidak Dikenal", "PAKETNYA SUDAH SAMPAI. SEKARANG GILIRAN KAMU YANG TINGGAL DI SINI.")
@@ -416,6 +423,30 @@ func _on_prop_interacted(prop: StaticBody3D) -> void:
 						_boleh_akhiri_di_jalan = true
 						if is_instance_valid(ghost):
 							ghost.call("percepat_pengejaran", ESCAPE_GHOST_CHASE_SPEED)
+
+
+func _lock_old_front_door_after_delivery() -> void:
+	if _old_front_door_locked:
+		return
+	_old_front_door_locked = true
+	if is_instance_valid(_old_front_door_interaction):
+		_old_front_door_interaction.set("prompt_text", "Pintu terkunci")
+	AudioManager.play_sfx("pintu_berderit.wav")
+	if not is_instance_valid(_old_front_door_pivot):
+		_finish_old_front_door_lock()
+		return
+	var close_tween := create_tween()
+	close_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	close_tween.tween_property(_old_front_door_pivot, "rotation:y", 0.0, 0.32)
+	close_tween.tween_callback(_finish_old_front_door_lock)
+
+
+func _finish_old_front_door_lock() -> void:
+	if not is_instance_valid(_old_front_door_interaction):
+		return
+	_old_front_door_interaction.set("prompt_text", "Pintu terkunci")
+	_old_front_door_interaction.set_deferred("collision_layer", 1)
+	_old_front_door_interaction.set_deferred("collision_mask", 1)
 
 
 func _on_warehouse_scare(body: Node3D) -> void:

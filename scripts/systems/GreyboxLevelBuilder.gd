@@ -132,11 +132,13 @@ func _make_box(
 	mesh.size = box_size
 	mesh_instance.mesh = mesh
 	var material := _make_material(color)
-	if not material_path.is_empty() and ResourceLoader.exists(material_path):
+	var resolved_material_path := NeighborhoodGeometryFactory.resolve_surface_texture(material_path)
+	if not resolved_material_path.is_empty() and ResourceLoader.exists(resolved_material_path):
 		material.albedo_color = Color.WHITE.lerp(color, 0.18)
-		material.albedo_texture = load(material_path) as Texture2D
+		material.albedo_texture = load(resolved_material_path) as Texture2D
 		material.uv1_triplanar = true
 		material.uv1_scale = Vector3(maxf(1.0, box_size.x * 0.7), maxf(1.0, box_size.y * 0.7), maxf(1.0, box_size.z * 0.7))
+		NeighborhoodGeometryFactory.apply_surface_wear(material, material_path)
 	mesh_instance.material_override = material
 	_apply_optional_visual_asset(body, mesh_instance, material, object_name)
 	body.add_child(mesh_instance)
@@ -195,11 +197,13 @@ func _make_visual_box(object_name: String, pos: Vector3, size: Vector3, color: C
 	visual.mesh = mesh
 	visual.position = pos
 	var material := _make_material(color)
-	if not material_path.is_empty() and ResourceLoader.exists(material_path):
+	var resolved_material_path := NeighborhoodGeometryFactory.resolve_surface_texture(material_path)
+	if not resolved_material_path.is_empty() and ResourceLoader.exists(resolved_material_path):
 		material.albedo_color = Color.WHITE.lerp(color, 0.18)
-		material.albedo_texture = load(material_path) as Texture2D
+		material.albedo_texture = load(resolved_material_path) as Texture2D
 		material.uv1_triplanar = true
 		material.uv1_scale = Vector3(0.65, 0.65, 0.65)
+		NeighborhoodGeometryFactory.apply_surface_wear(material, material_path)
 	visual.material_override = material
 	var target_parent: Node3D = self if parent == null else parent
 	target_parent.add_child(visual)

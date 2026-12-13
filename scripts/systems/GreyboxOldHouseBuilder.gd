@@ -112,8 +112,31 @@ func _build_old_house() -> void:
 		for board_index in range(3):
 			var board_y := 1.55 + float(board_index) * 0.42
 			_make_visual_box("PapanPenutupJendelaRumahTua_%s_%d" % [window_x, board_index], Vector3(window_x, board_y, 5.39), Vector3(1.28, 0.11, 0.06), Color("#594135"), null, "res://assets/textures/world/weathered_wood.png")
-	_make_visual_box("FotoKeluargaUsang", Vector3(-6.95, 2.1, 1.8), Vector3(0.08, 0.82, 0.58), Color("#302b2b"))
+	_make_visual_box("BingkaiFotoKeluargaUsang", Vector3(-6.95, 2.1, 1.8), Vector3(0.08, 0.82, 0.58), Color("#302b2b"))
+	var family_photo := MeshInstance3D.new()
+	family_photo.name = "FotoKeluargaUsang"
+	var family_photo_mesh := PlaneMesh.new()
+	family_photo_mesh.size = Vector2(0.48, 0.68)
+	family_photo.mesh = family_photo_mesh
+	family_photo.position = Vector3(-6.89, 2.1, 1.8)
+	family_photo.rotation.y = PI * 0.5
+	var family_photo_material := StandardMaterial3D.new()
+	family_photo_material.albedo_color = Color("#71645a")
+	family_photo_material.roughness = 1.0
+	family_photo_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	var family_photo_path := "res://assets/textures/local_photos/foto_keluarga_pudar.png"
+	if ResourceLoader.exists(family_photo_path):
+		family_photo_material.albedo_texture = load(family_photo_path) as Texture2D
+	family_photo.material_override = family_photo_material
+	add_child(family_photo)
+	var family_photo_note := _make_fixed_label("TulisanFotoKeluargaUsang", "KELUARGA / 1998", Vector3(-6.88, 1.6, 1.8), Color("#b7a58b"), 0.0024, 11)
+	family_photo_note.rotation.y = PI * 0.5
 	_make_visual_box("LukisanKusam", Vector3(6.96, 2.2, -1.5), Vector3(0.08, 0.74, 0.92), Color("#403336"))
+	_make_visual_box("KalenderDindingUsang", Vector3(6.94, 2.55, -0.45), Vector3(0.045, 0.82, 0.62), Color("#71654e"))
+	var calendar_label := _make_fixed_label("TulisanKalenderRumahTua", "AGUSTUS\n1998", Vector3(6.9, 2.72, -0.45), Color("#d0c1a5"), 0.0027, 15)
+	calendar_label.rotation.y = -PI * 0.5
+	for calendar_mark in range(5):
+		_make_visual_box("KotakKalenderRumahTua_%d" % calendar_mark, Vector3(6.9, 2.22, -0.68 + float(calendar_mark) * 0.11), Vector3(0.018, 0.07, 0.055), Color("#9b5544" if calendar_mark == 4 else "#b5a78d"))
 	_make_visual_box("LemariKaca", Vector3(5.7, 1.35, -2.5), Vector3(1.0, 2.7, 0.75), Color("#443431"), null, "res://assets/textures/world/weathered_wood.png")
 	_make_visual_box("PintuLemariKaca", Vector3(5.7, 1.45, -2.08), Vector3(0.76, 1.85, 0.035), Color("#1f2528"))
 	_make_visual_box("JamDindingTua", Vector3(-6.95, 2.55, -2.4), Vector3(0.08, 0.64, 0.64), Color("#9b8b6d"))
@@ -140,7 +163,9 @@ func _build_old_house() -> void:
 		_make_visual_box("KapitalPilarTerasRumahTua_%s" % int(porch_side), Vector3(porch_side * 5.2, 3.12, 6.4), Vector3(0.5, 0.16, 0.5), Color("#746352"))
 	_make_visual_box("KanopiTerasRumahTua", Vector3(0.0, 3.05, 6.55), Vector3(11.0, 0.2, 2.7), Color("#3d3533"), null, "res://assets/textures/world/corrugated_rust.png")
 	_make_visual_box("LampuTerasRumahTua", Vector3(0.0, 2.83, 6.55), Vector3(0.34, 0.18, 0.3), Color("#f1c78b"))
-	_make_light(Vector3(0.0, 2.55, 6.45), 0.8, Color("#dda96e"), 8.0)
+	_make_light(Vector3(0.0, 2.55, 6.45), 0.48, Color("#dda96e"), 7.0)
+	# Pantulan bulan hanya memberi outline teras; bagian dalam tetap mengandalkan flash dan lampu motor.
+	_make_light(Vector3(0.0, 2.65, 8.6), 0.18, Color("#7189b7"), 8.5)
 	_make_visual_box("AmbangPintuUtamaRumahTua", Vector3(0.0, 2.55, 5.14), Vector3(2.2, 0.18, 0.25), Color("#554238"))
 	_make_visual_box("KesetPintuRumahTua", Vector3(0.0, 0.015, 5.65), Vector3(1.5, 0.035, 0.7), Color("#403d3a"))
 	_make_visual_box("PapanAlamatRumahTua", Vector3(2.35, 2.35, 5.28), Vector3(1.4, 0.42, 0.08), Color("#262c2d"))

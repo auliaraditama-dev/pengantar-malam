@@ -4,7 +4,7 @@
 
 - Stage 6 mencakup cutscene motor mogok, pengambilan paket merah, masuk ke rumah, dan serah-terima paket. Stage ini selesai hanya jika paket `paket_3` berhasil diserahkan.
 - Stage 7 dimulai setelah serah-terima. Pemain harus mendobrak pintu dapur dan mencapai zona jalan raya; hanya zona tersebut yang menyelesaikan stage dan memulai ending.
-- Saat scene dipulihkan pada progres stage 6 atau lebih, state pelarian dipasang kembali: rute paket tetap tertutup, gerbang/pintu depan dianggap terbuka, pintu dapur hilang, dan pengejaran aktif.
+- Saat scene dipulihkan pada progres stage 6 atau lebih, state pelarian dipasang kembali: rute paket tetap tertutup, gerbang terbuka, pintu depan tertutup dan terkunci, pintu dapur hilang, dan pengejaran aktif.
 - Jika tertangkap, `GhostStalker` tetap mengulang seluruh prolog. Checkpoint tidak menyimpan progres permanen dan save/load belum tersedia.
 
 ## Validasi dan transaksi
@@ -18,7 +18,7 @@
 - `scripts/player/MotorController.gd`: paket Rumah Tua hanya dapat diambil pada stage 6 yang aktif (progres selesai 5).
 - `scripts/systems/CutsceneMotorMogok.gd` dan `scripts/systems/PrologWorldController.gd`: cutscene membuka area pengantaran, bukan menyelesaikan stage; koneksi sinyal serta pemulihan scene diselaraskan.
 - `scripts/systems/GreyboxLevelBuilder.gd` dan `scripts/systems/GreyboxOldHouseBuilder.gd`: referensi pintu disimpan agar state pelarian dapat dipulihkan.
-- `scripts/systems/GreyboxLevel.gd`: pemulihan state pelarian dan penyelesaian stage 7 pada zona jalan raya.
+- `scripts/systems/GreyboxLevel.gd`: setelah paket diletakkan, pintu utama menutup dan collider-nya aktif kembali; interaksi pintu memberi respons terkunci. State yang sama dipulihkan pada checkpoint pelarian. Penyelesaian stage 7 tetap di zona jalan raya.
 - `README.md`: alur stage, kebijakan tertangkap, dan batas save/load diperbarui.
 
 ## Pemeriksaan

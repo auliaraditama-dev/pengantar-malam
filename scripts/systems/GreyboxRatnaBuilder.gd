@@ -97,6 +97,7 @@ func _build_bu_ratna_zone() -> void:
 	_make_box("MejaTVBuRatna", Vector3(-2.5, 0.55, -3.0), Vector3(1.8, 0.9, 0.5), Color("#493a31"), false)
 	_make_box("TVBuRatna", Vector3(-2.5, 1.38, -3.0), Vector3(1.4, 0.72, 0.2), Color("#11171b"), false)
 	_make_light(Vector3(0.0, 2.8, -1.2), 0.42, Color("#f3c17a"), 6.0)
+	_make_light(Vector3(-2.5, 1.5, -2.25), 0.18, Color("#7898c4"), 3.8)
 
 	# Roof silhouette, fascia, rain gutter and downpipe make the house read as a finished village home.
 	var roof_left := _make_visual_box("PanelAtapPelanaKiriBuRatna", Vector3(-2.15, 4.12, 0.0), Vector3(4.55, 0.18, 9.0), Color("#704438"), null, "res://assets/textures/world/terracotta_roof.png")
@@ -168,7 +169,11 @@ func _build_bu_ratna_zone() -> void:
 			_make_visual_box("KakiMejaKopiBuRatna_%s_%s" % [table_x, table_z], Vector3(table_x, 0.24, table_z), Vector3(0.1, 0.48, 0.1), Color("#3f3029"))
 	_make_visual_box("MajalahMejaKopiBuRatna", Vector3(-0.62, 0.56, 0.54), Vector3(0.42, 0.025, 0.3), Color("#a18b68"))
 	_make_visual_box("RemoteTVBuRatna", Vector3(-0.12, 0.57, 0.62), Vector3(0.2, 0.035, 0.07), Color("#282a2d"))
-	_make_visual_box("LayarTVBuRatna", Vector3(-2.5, 1.38, -2.885), Vector3(1.26, 0.58, 0.018), Color("#18232a"))
+	var tv_screen := _make_visual_box("LayarTVBuRatna", Vector3(-2.5, 1.38, -2.885), Vector3(1.26, 0.58, 0.018), Color("#526f91"))
+	var tv_screen_material := tv_screen.material_override as StandardMaterial3D
+	tv_screen_material.emission_enabled = true
+	tv_screen_material.emission = Color("#547aa4")
+	tv_screen_material.emission_energy_multiplier = 0.55
 	_make_visual_box("LampuIndikatorTVBuRatna", Vector3(-2.12, 1.12, -2.86), Vector3(0.035, 0.025, 0.015), Color("#b73e32"))
 	for drawer_y in [0.36, 0.66]:
 		_make_visual_box("LaciMejaTVBuRatna_%s" % drawer_y, Vector3(-2.5, drawer_y, -2.73), Vector3(1.55, 0.22, 0.035), Color("#604938"))

@@ -32,6 +32,7 @@ Status mencerminkan hasil pemeriksaan pada 13 Desember 2026. PASS berarti diuji 
 - [NOT TESTED] Navigasi AI hantu ketika mengejar melalui lorong, sudut, pintu, serta transisi halaman belakang.
 - [NOT TESTED] Perilaku tertangkap dan pemulihan full prolog dalam sesi permainan nyata.
 - [NOT TESTED] Pintu/gerbang Rumah Tua, pengambilan paket merah, dan serah-terima melalui raycast/interaksi normal.
+- [NOT TESTED] Setelah paket merah diletakkan, pintu utama menutup, collider memblokir jalan keluar, dan status terkunci tetap ada setelah checkpoint pelarian dipulihkan.
 - [NOT TESTED] Pelarian stage 7 melalui input pemain sampai zona aman.
 - [NOT TESTED] Visual/audio ending dan kondisi saat pemain mencapai batas jalan raya.
 - [NOT TESTED] Playthrough penuh dari gudang sampai ending dan pengulangan setelah game dimulai ulang.
