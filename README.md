@@ -33,7 +33,7 @@ Saat berjalan kaki, pemain harus berada dalam jarak 6 meter dari motor. Motor ha
 
 ## Alur prolog
 
-Peta semi-terbuka memiliki jalan utama sepanjang sekitar 540 meter, permukiman di awal rute, lalu hutan berkabut menuju Rumah Tua. Rute dibuka bertahap mengikuti progres cerita.
+Peta semi-terbuka memiliki jalan utama sepanjang sekitar 720 meter, permukiman di awal rute, lalu hutan berkabut menuju Rumah Tua. Rute dibuka bertahap mengikuti progres cerita.
 
 1. **Gudang:** ambil tiga paket—dua paket cokelat untuk Bu Ratna dan satu paket merah untuk Rumah Tua. Bawa paket satu per satu melewati pintu, muat ke motor, lalu selesaikan kejadian gudang.
 2. **Rumah Bu Ratna:** berkendara ke sekitar `(-30, 0, -180)`, turun dekat rumah No. 04, ambil dua paket cokelat dari motor, lalu ketuk pintu untuk menyerahkannya.

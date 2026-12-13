@@ -266,7 +266,11 @@ func _build_backyard_escape_path() -> void:
 			var fence_pos: Vector2 = center + side * (side_sign * 2.45)
 			var fence := _make_box("PagarJalanSetapak_%d_%d" % [index, int(side_sign)], Vector3(fence_pos.x, 0.55, fence_pos.y), Vector3(0.14, 1.1, panjang_segmen + 0.12), Color("#4b3828"), true)
 			fence.rotation.y = yaw
-	_make_zone("ZonaKeluarJalanUtama", Vector3(finish.x, 1.0, finish.y), Vector3(4.2, 3.0, 4.5), Callable(level_owner, "_on_backyard_exit"))
-
-
-
+	# Pertahankan posisi node landmark, tetapi pusat volume aman berada di jalan raya (X=0).
+	_make_zone(
+		"ZonaKeluarJalanUtama",
+		Vector3(finish.x, 1.0, finish.y),
+		Vector3(12.0, 3.0, 8.0),
+		Callable(level_owner, "_on_backyard_exit"),
+		Vector3(4.0, 0.0, 0.0)
+	)

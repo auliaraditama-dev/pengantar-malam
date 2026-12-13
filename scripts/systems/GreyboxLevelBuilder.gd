@@ -206,13 +206,20 @@ func _make_visual_box(object_name: String, pos: Vector3, size: Vector3, color: C
 	return visual
 
 
-func _make_zone(zone_name: String, pos: Vector3, zone_size: Vector3, callback: Callable) -> Area3D:
+func _make_zone(
+	zone_name: String,
+	pos: Vector3,
+	zone_size: Vector3,
+	callback: Callable,
+	collision_position: Vector3 = Vector3.ZERO
+) -> Area3D:
 	var zone := Area3D.new()
 	zone.name = zone_name
 	zone.position = pos
 	zone.collision_layer = 0
 	zone.collision_mask = 1
 	var collision := CollisionShape3D.new()
+	collision.position = collision_position
 	var shape := BoxShape3D.new()
 	shape.size = zone_size
 	collision.shape = shape

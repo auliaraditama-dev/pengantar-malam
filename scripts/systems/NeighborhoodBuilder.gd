@@ -2,11 +2,11 @@ extends Node3D
 
 
 @export_group("Pengaturan Jalan")
-@export var panjang_jalan_z: float = 540.0
+@export var panjang_jalan_z: float = 720.0
 @export var ukuran_tanah: float = 120.0
 @export var lebar_jalan: float = 7.5
 @export var jarak_antar_kavling: float = 12.0
-@export var batas_zona_perumahan: float = 260.0
+@export var batas_zona_perumahan: float = 320.0
 
 @export_group("Variasi Warna Rumah Warga")
 @export var warna_dinding: Array[Color] = [
@@ -69,7 +69,7 @@ func _bangun_jalanan_dan_lingkungan() -> void:
 		var segment_z_max: float = z_pusat + panjang_aktual * 0.5
 		_buat_trotoar_tersegmentasi(-1.0, index, segment_z_min, segment_z_max)
 		_buat_trotoar_tersegmentasi(1.0, index, segment_z_min, segment_z_max)
-	# Tanah dasar bersegmen 25 m mencakup Z +35 sampai -560; atasnya berada di Y=-0.02.
+	# Tanah mengikuti panjang jalan: Z +35 sampai 20 m melewati ujung jalan.
 	var z_awal_tanah: float = 35.0
 	var panjang_tanah: float = panjang_jalan_z + 55.0
 	var panjang_segmen_tanah: float = 25.0
@@ -89,6 +89,7 @@ func _bangun_jalanan_dan_lingkungan() -> void:
 	_buat_balok("AksesPosRonda", Vector3(3.875, -0.08, -340.0), Vector3(0.25, 0.16, 10.0), Color("#343238"), true, null, "res://assets/textures/world/concrete_worn.png")
 	# Apron Rumah Tua mengikuti lebar driveway gerbang dan hanya melintasi bahu/trotoar kanan.
 	_buat_balok("AksesRumahTua", Vector3(6.15, -0.08, -472.7), Vector3(4.84, 0.16, 3.24), Color("#343238"), true, null, "res://assets/textures/world/stone_pavers.png")
+	_build_residential_alley()
 
 	for index in range(int(ceil(panjang_jalan_z / 10.0))):
 		var z_line := -float(index) * 10.0 - 5.0
@@ -103,8 +104,15 @@ func _bangun_jalanan_dan_lingkungan() -> void:
 			if sisi > 0.0 and z_pos > -20.0:
 				continue
 
-			if absf(z_pos) < batas_zona_perumahan:
-				if indeks % 3 == 0:
+			var ruang_persimpangan_gang: bool = z_pos >= -87.0 and z_pos <= -81.0
+			if ruang_persimpangan_gang:
+				# Sisakan ruang terbuka di mulut gang agar lampu dan rambu tidak berhimpit dengan fasad.
+				pass
+			elif absf(z_pos) < batas_zona_perumahan:
+				# Kavling dibuat sedikit tidak simetris; tiap sisi tetap memiliki ruang hijau,
+				# tetapi rumah tidak berulang sebagai pasangan identik di kedua sisi jalan.
+				var fase_sisi: int = 0 if sisi < 0.0 else 2
+				if posmod(indeks + fase_sisi, 4) == 0:
 					_residential_builder.build_tree(sisi, z_pos, indeks)
 				else:
 					_residential_builder.build_house(sisi, z_pos, indeks)
@@ -115,10 +123,18 @@ func _bangun_jalanan_dan_lingkungan() -> void:
 			if z_pos >= -228.0 and z_pos <= -132.0 and absf(z_pos + 180.0) > 9.0 and sisi < 0.0:
 				_residential_builder.build_house(sisi, z_pos, indeks + 40, -42.0)
 
-		var dekat_persimpangan_gang := z_pos > -97.0 and z_pos < -73.0
-		if indeks % 2 == 0 and absf(z_pos) < panjang_jalan_z - 10.0 and not _berada_di_area_khusus(z_pos, 1.0) and not dekat_persimpangan_gang:
+		var posisi_tiang_z: float = z_pos - jarak_antar_kavling * 0.5
+		var dekat_persimpangan_gang := posisi_tiang_z > -97.0 and posisi_tiang_z < -73.0
+		if indeks % 2 == 0 and absf(posisi_tiang_z) < panjang_jalan_z - 10.0:
 			var sisi_lampu: float = -1.0 if indeks % 4 == 0 else 1.0
-			_infrastructure_builder.build_power_pole(sisi_lampu, z_pos, absf(z_pos) < batas_zona_perumahan)
+			if not _berada_di_area_khusus(posisi_tiang_z, sisi_lampu) and not dekat_persimpangan_gang:
+				var jarak_lampu: float = absf(posisi_tiang_z)
+				var lampu_perumahan: bool = jarak_lampu < batas_zona_perumahan
+				# Di luar permukiman, nyalakan sedikit lampu dengan jarak renggang agar jalan tetap terbaca.
+				var lampu_jalur_luar: bool = indeks % 6 == 0 and jarak_lampu > batas_zona_perumahan + 36.0
+				var lampu_nyala: bool = lampu_perumahan or lampu_jalur_luar
+				var intensitas: float = 1.15 if lampu_jalur_luar and not lampu_perumahan else 2.2
+				_infrastructure_builder.build_power_pole(sisi_lampu, posisi_tiang_z, lampu_nyala, false, intensitas)
 
 		z_pos -= jarak_antar_kavling
 		indeks += 1
@@ -131,6 +147,7 @@ func _buat_trotoar_tersegmentasi(sisi: float, segmen_index: int, z_min: float, z
 	var bukaan: Array[Vector2] = []
 	if sisi < 0.0:
 		bukaan.append(Vector2(-183.5, -176.5)) # Akses rumah Bu Ratna.
+		bukaan.append(Vector2(-31.25, -28.75)) # Gang kecil di antara dua kavling warga.
 	else:
 		bukaan.append(Vector2(-474.32, -471.08)) # Apron gerbang Rumah Tua.
 		bukaan.append(Vector2(-346.0, -334.0)) # Bidang JalanDesa menggantikan trotoar di area ini.
@@ -161,12 +178,26 @@ func _buat_bagian_trotoar(sisi: float, segmen_index: int, bagian_index: int, z_m
 	_buat_balok(nama, Vector3(x_pos, -0.125, z_pos), Vector3(2.4, 0.25, panjang), Color("#38383d"), true, null, "res://assets/textures/world/stone_pavers.png")
 
 
+func _build_residential_alley() -> void:
+	# Gang 2.5 m melewati bahu/trotoar dan berakhir di ruang bersama di antara kavling.
+	# Rumah di z=-24 dan z=-36 menyisakan celah; jalur ini tidak menyentuh collider rumah.
+	var start_x: float = -(lebar_jalan * 0.5 + 3.2)
+	var end_x: float = -20.0
+	var gang_length: float = start_x - end_x
+	var gang_center_x: float = (start_x + end_x) * 0.5
+	_buat_balok("GangKecilPermukiman", Vector3(gang_center_x, -0.005, -30.0), Vector3(gang_length, 0.05, 2.5), Color("#4b4b49"), false, null, "res://assets/textures/world/stone_pavers.png")
+	for side_z: float in [-1.3, 1.3]:
+		_buat_visual_box("BatasGangPermukiman_%s" % side_z, Vector3(gang_center_x, 0.015, -30.0 + side_z), Vector3(gang_length, 0.035, 0.08), _buat_material_psx(Color("#66625a"), "res://assets/textures/world/concrete_worn.png"), self)
+	_buat_balok("HalamanBersamaGang", Vector3(-19.2, -0.012, -30.0), Vector3(2.2, 0.035, 3.2), Color("#3e443b"), false, null, "res://assets/textures/world/mud_grass.png")
+
+
 func _berada_di_area_khusus(z_pos: float, sisi: float) -> bool:
 	if sisi < 0.0 and z_pos <= -166.0 and z_pos >= -194.0:
 		return true
 	if z_pos <= -324.0 and z_pos >= -356.0:
 		return true
-	if z_pos <= -466.0 and z_pos >= -494.0:
+	# Kosongkan rumah tua, jalur escape, dan tepian trigger jalan raya.
+	if z_pos <= -466.0 and z_pos >= -510.0:
 		return true
 	return false
 

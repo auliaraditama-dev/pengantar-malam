@@ -31,13 +31,32 @@ func build_house(sisi: float, z_pos: float, seed_idx: int, x_override: float = N
 	rumah.rotation.y = -PI * 0.5 if sisi > 0.0 else PI * 0.5
 	output_root.add_child(rumah)
 
-	var lebar := randf_range(6.5, 8.5)
+	var tipe_rumah: int = posmod(seed_idx + (1 if sisi > 0.0 else 0), 3)
+	var nama_tipe: Array[String] = ["Sederhana", "Kontrakan", "RumahLama"]
+	rumah.set_meta("tipe_rumah", nama_tipe[tipe_rumah])
+	var lebar: float
+	var dalam: float
+	match tipe_rumah:
+		0:
+			lebar = randf_range(7.0, 8.5)
+			dalam = randf_range(6.4, 7.5)
+		1:
+			lebar = randf_range(6.2, 6.9)
+			dalam = randf_range(6.2, 7.1)
+		_:
+			lebar = randf_range(7.4, 8.5)
+			dalam = randf_range(6.0, 7.0)
 	var tinggi := randf_range(3.2, 4.0)
-	var dalam := randf_range(6.0, 7.5)
 	var col_dinding := wall_colors[posmod(seed_idx, wall_colors.size())]
 	var wall_texture := wall_texture_path
 	var wood_texture := "res://assets/textures/world/weathered_wood.png"
 	var roof_texture := roof_texture_path
+	if tipe_rumah == 1:
+		col_dinding = col_dinding.lerp(Color("#737b7b"), 0.38)
+		roof_texture = "res://assets/textures/world/corrugated_rust.png"
+	elif tipe_rumah == 2:
+		col_dinding = col_dinding.darkened(0.2)
+		wall_texture = wood_texture
 
 	# Massa utama rumah dan lis beton bawah yang sedikit lembap.
 	geometry.create_box("Badan", Vector3(0, tinggi * 0.5, 0), Vector3(lebar, tinggi, dalam), col_dinding, true, rumah, wall_texture)
@@ -66,6 +85,15 @@ func build_house(sisi: float, z_pos: float, seed_idx: int, x_override: float = N
 	var walkway_length: float = maxf(0.8, walkway_end - walkway_start)
 	var walkway_center: float = (walkway_start + walkway_end) * 0.5
 	geometry.create_box("JalurPavingRumah", Vector3(0.0, -0.015, walkway_center), Vector3(1.32, 0.07, walkway_length), Color("#656361"), false, rumah, "res://assets/textures/world/stone_pavers.png")
+	# Dua petak halaman non-collision membingkai jalur depan dan memberi ruang untuk properti rumah.
+	var yard_start: float = minf(walkway_end, walkway_start + 0.65)
+	var yard_length: float = maxf(0.0, walkway_end - yard_start)
+	var yard_width: float = maxf(1.0, lebar * 0.5 - 0.82)
+	var yard_side_x: float = 0.82 + yard_width * 0.5
+	var yard_material := geometry.create_material(Color("#514d42") if tipe_rumah != 2 else Color("#3b4438"), "res://assets/textures/world/mud_grass.png")
+	if yard_length > 0.1:
+		for yard_side: float in [-1.0, 1.0]:
+			geometry.create_visual_box("PetakHalaman_%s" % int(yard_side), Vector3(yard_side * yard_side_x, 0.003, yard_start + yard_length * 0.5), Vector3(yard_width, 0.018, yard_length), yard_material, rumah)
 	for path_edge_x in [-0.69, 0.69]:
 		geometry.create_visual_box("LisJalurPavingRumah_%s" % path_edge_x, Vector3(path_edge_x, 0.02, walkway_center), Vector3(0.055, 0.045, walkway_length), geometry.create_material(Color("#514f4d")), rumah)
 	for paver_joint in range(1, 5):
@@ -198,11 +226,30 @@ func build_house(sisi: float, z_pos: float, seed_idx: int, x_override: float = N
 		geometry.create_visual_box("BangkuTeras", Vector3(2.1, 0.42, dalam * 0.5 + 1.18), Vector3(1.2, 0.12, 0.42), geometry.create_material(Color("#584333"), wood_texture), rumah)
 		for leg_x in [-0.48, 0.48]:
 			geometry.create_visual_box("KakiBangku_%s" % leg_x, Vector3(2.1 + leg_x, 0.2, dalam * 0.5 + 1.18), Vector3(0.1, 0.4, 0.1), geometry.create_material(Color("#44342b"), wood_texture), rumah)
+	if tipe_rumah == 2:
+		# Semak dan rumput liar hanya visual, di sisi halaman agar tidak menutup jalur pintu.
+		for weed_side: float in [-1.0, 1.0]:
+			var weed := MeshInstance3D.new()
+			weed.name = "SemakLiar_%s" % int(weed_side)
+			var weed_mesh := SphereMesh.new()
+			weed_mesh.radius = 0.34
+			weed_mesh.height = 0.52
+			weed_mesh.radial_segments = 5
+			weed_mesh.rings = 3
+			weed.mesh = weed_mesh
+			weed.position = Vector3(weed_side * (lebar * 0.5 + 0.35), 0.24, walkway_end - 0.45)
+			weed.material_override = geometry.create_material(Color("#29382c"))
+			rumah.add_child(weed)
+
+
 func build_tree(sisi: float, z_pos: float, seed_idx: int) -> void:
 	var pohon := Node3D.new()
 	pohon.name = "Pohon_%03d_%s" % [seed_idx, "Kiri" if sisi < 0.0 else "Kanan"]
-	var offset_x := (road_width * 0.5) + randf_range(3.8, 5.9)
+	# Pohon ditaruh di dalam kavling, di luar bahu lampu dan drainase.
+	var offset_x: float = (road_width * 0.5) + randf_range(6.0, 7.2)
 	pohon.position = Vector3(sisi * offset_x, 0.0, z_pos)
+	# Putar siluet secara deterministik supaya barisan vegetasi tidak terlihat seperti prefab berulang.
+	pohon.rotation.y = deg_to_rad(float(posmod(seed_idx * 5, 8)) * 45.0)
 	var skala := randf_range(0.9, 1.35)
 	pohon.scale = Vector3(skala, skala, skala)
 	output_root.add_child(pohon)

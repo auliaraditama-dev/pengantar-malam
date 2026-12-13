@@ -56,11 +56,21 @@ func build_road_surface() -> void:
 				for grate_line in range(4):
 					geometry.create_visual_box("SlotKisi_%s_%03d_%d" % [int(side), index, grate_line], Vector3(side * 6.65, 0.057, z_mid - 0.32 + float(grate_line) * 0.21), Vector3(0.3, 0.012, 0.045), geometry.create_material(Color("#25292c")), output_root)
 	# Retak, tambalan aspal dan genangan kecil diletakkan di luar jalur utama roda.
-	var patch_positions := [Vector3(-2.25, 0.012, -64.0), Vector3(1.7, 0.012, -146.0), Vector3(-1.4, 0.012, -230.0), Vector3(2.3, 0.012, -372.0), Vector3(-2.0, 0.012, -435.0)]
+	var patch_positions: Array[Vector3] = [
+		Vector3(-2.25, 0.012, -64.0), Vector3(1.7, 0.012, -146.0),
+		Vector3(-1.4, 0.012, -230.0), Vector3(2.3, 0.012, -372.0),
+		Vector3(-2.0, 0.012, -435.0), Vector3(1.25, 0.012, -548.0),
+		Vector3(-2.1, 0.012, -594.0), Vector3(2.0, 0.012, -656.0),
+		Vector3(-1.15, 0.012, -698.0)
+	]
 	for index in range(patch_positions.size()):
+		if absf(patch_positions[index].z) > road_length - 8.0:
+			continue
 		var patch := geometry.create_visual_box("TambalanAspal_%d" % index, patch_positions[index], Vector3(0.78 + float(index % 2) * 0.25, 0.018, 1.2), geometry.create_material(Color("#292e33"), asphalt_texture_path), output_root)
 		patch.rotation.y = deg_to_rad(float(index * 13 - 20))
-	for puddle_data in [Vector3(-2.1, 0.015, -92.0), Vector3(2.45, 0.015, -292.0), Vector3(-1.9, 0.015, -402.0)]:
+	for puddle_data: Vector3 in [Vector3(-2.1, 0.015, -92.0), Vector3(2.45, 0.015, -292.0), Vector3(-1.9, 0.015, -402.0), Vector3(2.2, 0.015, -572.0), Vector3(-2.4, 0.015, -674.0)]:
+		if absf(puddle_data.z) > road_length - 8.0:
+			continue
 		var puddle := MeshInstance3D.new()
 		puddle.name = "GenanganJalan_%d" % roundi(absf(puddle_data.z))
 		var puddle_mesh := CylinderMesh.new()
@@ -90,11 +100,65 @@ func build_road_surface() -> void:
 	build_road_sign(Vector3(-7.8, 0.0, -78.0), "GANG HAJI SOMAD", "RUMAH NO. 04  →", Color("#53634d"))
 	build_road_sign(Vector3(7.8, 0.0, -326.0), "POS RONDA", "DESA SUKAMATI", Color("#4a5960"))
 	build_road_sign(Vector3(-7.8, 0.0, -452.0), "JALAN BUNTU", "RUMAH TUA", Color("#624b3f"))
+	_build_sidewalk_moss_details()
+	_build_roadside_warning_detail()
+
+
+func _build_sidewalk_moss_details() -> void:
+	var moss_material := geometry.create_material(Color("#384238"), "res://assets/textures/world/mud_grass.png", Vector3(0.5, 0.5, 0.5))
+	var moss_z_positions: Array[float] = [-46.0, -126.0, -214.0, -270.0, -390.0, -558.0, -630.0, -690.0]
+	for side in [-1.0, 1.0]:
+		for index in range(moss_z_positions.size()):
+			var z_pos: float = moss_z_positions[index]
+			if absf(z_pos) > road_length - 5.0 or _is_road_access_opening(side, z_pos):
+				continue
+			# Lumut tipis mengikuti tepi trotoar, sepenuhnya dekoratif dan tanpa collider.
+			geometry.create_visual_box(
+				"LumutTrotoar_%d_%02d" % [int(side), index],
+				Vector3(side * 6.05, 0.008, z_pos),
+				Vector3(0.11, 0.014, 1.35),
+				moss_material,
+				output_root
+			)
+
+
+func _build_roadside_warning_detail() -> void:
+	# Papan pudar dan sampah kecil memperkuat transisi ke bagian desa yang lebih sepi.
+	# Diletakkan di luar trotoar dan tidak menambah collision/interaksi baru.
+	var detail_root := Node3D.new()
+	detail_root.name = "DetailPeringatanJalanSepi"
+	detail_root.position = Vector3(-8.8, 0.0, -548.0)
+	detail_root.rotation.y = PI * 0.5
+	output_root.add_child(detail_root)
+	var wood_material := geometry.create_material(Color("#493a30"), "res://assets/textures/world/weathered_wood.png")
+	var board_material := geometry.create_material(Color("#5b4b36"), "res://assets/textures/world/concrete_worn.png")
+	for post_x in [-0.72, 0.72]:
+		geometry.create_visual_box("TiangPapanPeringatan_%s" % post_x, Vector3(post_x, 0.85, 0.0), Vector3(0.12, 1.7, 0.12), wood_material, detail_root)
+	geometry.create_visual_box("PapanPeringatanJalanSepi", Vector3(0.0, 1.42, 0.0), Vector3(1.75, 0.8, 0.13), board_material, detail_root)
+	var warning := Label3D.new()
+	warning.name = "TulisanPapanPeringatanJalanSepi"
+	warning.text = "JANGAN BERHENTI"
+	warning.position = Vector3(0.0, 1.48, 0.075)
+	warning.font_size = 19
+	warning.pixel_size = 0.004
+	warning.modulate = Color("#d0b98c")
+	warning.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	detail_root.add_child(warning)
+	var warning_subtitle := Label3D.new()
+	warning_subtitle.name = "KeteranganPapanPeringatanJalanSepi"
+	warning_subtitle.text = "AREA RAWAN — SUKAMATI"
+	warning_subtitle.position = Vector3(0.0, 1.18, 0.075)
+	warning_subtitle.font_size = 11
+	warning_subtitle.pixel_size = 0.004
+	warning_subtitle.modulate = Color("#b4a17e")
+	warning_subtitle.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	detail_root.add_child(warning_subtitle)
 
 
 func _road_access_intervals(side: float) -> Array[Vector2]:
 	var intervals: Array[Vector2] = []
 	if side < 0.0:
+		intervals.append(Vector2(-31.25, -28.75)) # Gang kecil permukiman.
 		intervals.append(Vector2(-183.5, -176.5)) # Akses permukiman Bu Ratna.
 	else:
 		intervals.append(Vector2(-346.0, -334.0)) # JalanDesa Pos Ronda menggantikan trotoar sisi ini.

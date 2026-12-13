@@ -63,11 +63,11 @@ environment = SubResource("Environment_prolog")
 
 [node name="LingkunganJalan" type="Node3D" parent="."]
 script = ExtResource("2_neighborhood")
-panjang_jalan_z = 540.0
+panjang_jalan_z = 720.0
 ukuran_tanah = 120.0
 lebar_jalan = 7.5
 jarak_antar_kavling = 12.0
-batas_zona_perumahan = 260.0
+batas_zona_perumahan = 320.0
 
 [node name="Player" parent="." instance=ExtResource("3_player")]
 

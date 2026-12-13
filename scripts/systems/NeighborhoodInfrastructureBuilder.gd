@@ -6,6 +6,7 @@ var geometry: NeighborhoodGeometryFactory
 var road_width: float
 var _left_power_poles: Array[Vector3] = []
 var _right_power_poles: Array[Vector3] = []
+var _cable_segment_index: int = 0
 
 
 func configure(root: Node3D, geometry_factory: NeighborhoodGeometryFactory, width: float) -> void:
@@ -14,7 +15,7 @@ func configure(root: Node3D, geometry_factory: NeighborhoodGeometryFactory, widt
 	road_width = width
 
 
-func build_power_pole(sisi: float, z_pos: float, lampu_nyala: bool, berkedip: bool = false) -> void:
+func build_power_pole(sisi: float, z_pos: float, lampu_nyala: bool, berkedip: bool = false, intensitas_lampu: float = 2.2) -> void:
 	# Tiang dipindah ke bahu luar agar tidak berdiri di tengah jalur pejalan kaki.
 	var pos_x := sisi * ((road_width * 0.5) + 3.35)
 	if sisi < 0.0:
@@ -33,10 +34,10 @@ func build_power_pole(sisi: float, z_pos: float, lampu_nyala: bool, berkedip: bo
 	output_root.add_child(arm)
 
 	if lampu_nyala:
-		build_street_light(Vector3(pos_x - (sisi * 0.8), 5.62, z_pos), berkedip)
+		build_street_light(Vector3(pos_x - (sisi * 0.8), 5.62, z_pos), berkedip, intensitas_lampu)
 
 
-func build_street_light(pos_bohlam: Vector3, berkedip: bool = false) -> void:
+func build_street_light(pos_bohlam: Vector3, berkedip: bool = false, intensitas: float = 2.2) -> void:
 	var suffix := str(roundi(absf(pos_bohlam.z) * 10.0))
 	var bohlam := MeshInstance3D.new()
 	bohlam.name = "BohlamJalan_%s" % suffix
@@ -56,13 +57,13 @@ func build_street_light(pos_bohlam: Vector3, berkedip: bool = false) -> void:
 	lampu.name = "LampuJalan_%s" % suffix
 	lampu.position = pos_bohlam - Vector3(0.0, 0.25, 0.0)
 	lampu.light_color = Color("#ff9d42")
-	lampu.light_energy = 2.2
-	lampu.omni_range = 13.5
+	lampu.light_energy = intensitas
+	lampu.omni_range = lerpf(7.5, 13.5, clampf(intensitas / 2.2, 0.0, 1.0))
 	output_root.add_child(lampu)
 	if berkedip:
 		var tween := lampu.create_tween().set_loops()
 		tween.tween_property(lampu, "light_energy", 0.2, 0.08)
-		tween.tween_property(lampu, "light_energy", 2.2, 0.12)
+		tween.tween_property(lampu, "light_energy", intensitas, 0.12)
 		tween.tween_interval(randf_range(1.2, 2.8))
 
 	var fireflies := GPUParticles3D.new()
@@ -112,18 +113,20 @@ func connect_power_lines() -> void:
 			for cable_offset in [0.0, -0.42]:
 				var a := start + Vector3(0, cable_offset, 0)
 				var b := finish + Vector3(0, cable_offset, 0)
+				var sag: float = clampf(a.distance_to(b) * 0.022, 0.25, 0.65)
 				var previous := a
 				for segment_index in range(1, 7):
 					var t := float(segment_index) / 6.0
 					var current := a.lerp(b, t)
-					current.y -= sin(t * PI) * 0.48
+					current.y -= sin(t * PI) * sag
 					build_power_cable(previous, current)
 					previous = current
 
 
 func build_power_cable(start: Vector3, finish: Vector3) -> void:
 	var cable := MeshInstance3D.new()
-	cable.name = "KabelListrik"
+	cable.name = "KabelListrik_%04d" % _cable_segment_index
+	_cable_segment_index += 1
 	var direction := finish - start
 	var cylinder := CylinderMesh.new()
 	cylinder.top_radius = 0.022
