@@ -147,6 +147,8 @@ func _tangkap_pemain() -> void:
 	if is_instance_valid(catch_area):
 		catch_area.set_deferred("monitoring", false)
 	set_physics_process(false)
+	if not SaveManager.clear_save():
+		push_error("Checkpoint tidak dapat dibersihkan saat pemain tertangkap: %s" % SaveManager.last_error)
 	GameManager.tampilkan_subtitle("KAMU TERTANGKAP...", 1.5)
 	GameManager.picu_jumpscare_layar(0.85)
 	get_tree().create_timer(1.5).timeout.connect(_ulang_setelah_tangkap, CONNECT_ONE_SHOT)

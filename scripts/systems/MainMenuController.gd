@@ -14,6 +14,7 @@ func _ready() -> void:
 	_navigation_controller.configure(self, _view_builder)
 	_scene_transition.configure(self)
 	_view_builder.start_requested.connect(_scene_transition.start_game)
+	_view_builder.continue_requested.connect(_scene_transition.continue_game)
 	_view_builder.controls_requested.connect(_navigation_controller.open_controls)
 	_view_builder.controls_close_requested.connect(_navigation_controller.close_controls)
 	_view_builder.quit_requested.connect(_scene_transition.quit_game)

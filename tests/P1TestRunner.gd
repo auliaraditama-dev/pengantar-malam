@@ -13,11 +13,13 @@ var _ending_signal_count: int = 0
 
 
 func _ready() -> void:
+	# Regression runs must never write or remove a player's real user:// checkpoint.
+	SaveManager.autosave_enabled = false
 	call_deferred("_run_suite")
 
 
 func _run_suite() -> void:
-	if not is_instance_valid(MissionManager) or not is_instance_valid(GameManager) or not is_instance_valid(AudioManager):
+	if not is_instance_valid(MissionManager) or not is_instance_valid(GameManager) or not is_instance_valid(AudioManager) or not is_instance_valid(SaveManager):
 		_fail("Project autoloads are available")
 		_finish()
 		return
@@ -152,13 +154,14 @@ func _run_main_menu_smoke_test() -> void:
 		menu.get_child_count(), menu_counts["nodes"], menu_counts["Button"], menu_counts["Label"], menu_counts["PanelContainer"]
 	])
 	_check(menu.get_child_count() == 4, "Main menu root hierarchy stays unchanged")
-	_check(int(menu_counts["nodes"]) == 114, "Main menu generated-node count stays unchanged")
-	_check(int(menu_counts["Button"]) == 4, "Main menu button count stays unchanged")
+	_check(int(menu_counts["nodes"]) == 115, "Main menu adds the continue action without changing the rest of its generated layout")
+	_check(int(menu_counts["Button"]) == 5, "Main menu exposes start, continue, controls, close, and quit actions")
 	_check(int(menu_counts["Label"]) == 47, "Main menu label count stays unchanged")
 	_check(int(menu_counts["PanelContainer"]) == 4, "Main menu panel count stays unchanged")
 	var controls_button: Button = menu.find_child("ControlsButton", true, false) as Button
 	var controls_overlay: Control = menu.find_child("ControlsOverlay", true, false) as Control
 	var start_button: Button = menu.find_child("StartButton", true, false) as Button
+	var continue_button: Button = menu.find_child("ContinueButton", true, false) as Button
 	var close_button: Button
 	var quit_button: Button
 	for button_node: Node in menu.find_children("*", "Button", true, false):
@@ -172,10 +175,14 @@ func _run_main_menu_smoke_test() -> void:
 	var transition: MainMenuSceneTransition = menu.get("_scene_transition") as MainMenuSceneTransition
 	_check(menu.find_child("StartButton", true, false) is Button, "Main menu start button exists")
 	_check(controls_button != null and controls_overlay != null and close_button != null, "Main menu controls overlay controls exist")
-	_check(start_button != null and view_builder != null and transition != null, "Main menu start action handlers exist")
+	_check(start_button != null and continue_button != null and view_builder != null and transition != null, "Main menu start and continue action handlers exist")
 	if start_button != null and view_builder != null and transition != null:
 		_check(start_button.is_connected("pressed", Callable(view_builder, "_emit_start_requested")), "Start button connects to the view action signal")
 		_check(view_builder.start_requested.is_connected(Callable(transition, "start_game")), "Start action connects to the scene transition handler")
+	if continue_button != null and view_builder != null and transition != null:
+		_check(continue_button.visible == SaveManager.has_valid_save(), "Continue button reflects whether a valid checkpoint exists")
+		_check(continue_button.is_connected("pressed", Callable(view_builder, "_emit_continue_requested")), "Continue button connects to the view action signal")
+		_check(view_builder.continue_requested.is_connected(Callable(transition, "continue_game")), "Continue action connects to the validated load transition")
 	_check(quit_button != null and view_builder != null and transition != null, "Main menu quit action handlers exist")
 	if quit_button != null and view_builder != null and transition != null:
 		_check(quit_button.is_connected("pressed", Callable(view_builder, "_emit_quit_requested")), "Quit button connects to the view action signal")

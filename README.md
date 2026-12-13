@@ -8,7 +8,7 @@ Lingkungan, bangunan, properti, pencahayaan, dan efek visual dibuat secara prose
 
 1. Buka `project.godot` dengan Godot 4.7.
 2. Jalankan proyek. Scene awal adalah `scenes/main/MainMenu.tscn`.
-3. Pilih **MULAI SHIFT** untuk memulai prolog.
+3. Pilih **MULAI SHIFT** untuk prolog baru, atau **LANJUTKAN SHIFT** bila ada checkpoint tersimpan.
 
 Renderer yang digunakan adalah **GL Compatibility**.
 
@@ -41,7 +41,13 @@ Peta semi-terbuka memiliki jalan utama sepanjang sekitar 540 meter, permukiman d
 4. **Rumah Tua — stage 6:** berkendara ke sekitar `(12, 0, -480)`. Setelah motor mogok, ambil paket merah dari jok, buka gerbang dan pintu rumah, lalu serahkan paket di meja ruang tamu. Stage ini baru selesai setelah serah-terima paket berhasil.
 5. **Pelarian — stage 7:** setelah paket diterima, tahan hantu dengan flash HP, dobrak pintu dapur tiga kali, lalu lari melalui jalan setapak berpagar. Stage terakhir dan ending baru aktif saat pemain mencapai jalan raya.
 
-Jika pemain tertangkap, permainan mengulang seluruh prolog. Posisi checkpoint tidak disimpan sebagai progres permanen; sistem save/load belum tersedia.
+Jika pemain tertangkap, permainan menghapus checkpoint dan mengulang seluruh prolog setelah adegan tertangkap. Save otomatis dibuat setelah stage 1–6 selesai. Stage 7 berakhir langsung di ending dan tidak disimpan sebagai checkpoint.
+
+### Save dan lanjutkan permainan
+
+Save diletakkan di `user://pengantar_malam/` dalam dua slot bergantian. Data memakai schema berversi dan menyimpan stage terakhir, ID misi berikutnya, daftar paket di motor, paket yang sudah diserahkan, serta status layar HP retak. Save hanya dibuat pada batas stage yang tervalidasi; posisi pemain, posisi motor, kecepatan, kamera, dan state animasi tidak disimpan. Saat dilanjutkan, dunia menempatkan pemain dan motor pada checkpoint baku untuk stage tersebut agar progres tidak dapat dilewati melalui perubahan posisi.
+
+File baru ditulis dan dibaca ulang melalui file sementara sebelum slot lama diganti. Jika slot terbaru rusak, sistem mencoba slot valid sebelumnya. Data dengan schema yang tidak dikenal tidak dimuat atau ditimpa otomatis. **MULAI SHIFT** membersihkan checkpoint lama; keluar ke menu dari jeda mempertahankannya.
 
 ## Struktur proyek
 
@@ -53,6 +59,7 @@ Jika pemain tertangkap, permainan mengulang seluruh prolog. Posisi checkpoint ti
 | `scenes/ui/` | HP, menu jeda, dan layar ending. |
 | `scripts/autoload/GameManager.gd` | Sinyal UI, subtitle, HP, perpindahan level, dan state aplikasi. |
 | `scripts/autoload/MissionManager.gd` | Progres misi, rute paket, inventaris paket, dan transisi stage. |
+| `scripts/autoload/SaveManager.gd` dan `SaveFileStore.gd` | Validasi checkpoint, autosave, pemulihan progres, dan dua slot file `user://`. |
 | `scripts/autoload/AudioManager.gd` | Pemutaran SFX, ambience, prioritas suara, dan fallback audio. |
 | `scripts/missions/` dan `resources/missions/` | Resource konfigurasi stage, manifest paket, jumlah dan ID paket wajib, serta syarat pembukaan tujuan. |
 | `scripts/player/` | Kontrol pemain dan fisika motor; komponen visual POV berada di script terpisah. |
@@ -62,14 +69,15 @@ Jika pemain tertangkap, permainan mengulang seluruh prolog. Posisi checkpoint ti
 
 `PrologWorldController.gd` mengatur scene dunia. `NeighborhoodBuilder.gd` menjadi orchestrator untuk jalan prosedural; `NeighborhoodResidentialBuilder.gd`, `NeighborhoodInfrastructureBuilder.gd`, `NeighborhoodRoadsideBuilder.gd`, dan `NeighborhoodAtmosphereBuilder.gd` membangun area sesuai tanggung jawabnya, dengan `NeighborhoodGeometryFactory.gd` sebagai pembuat mesh, material, dan collision bersama. Balok `solid=false` dibuat sebagai `MeshInstance3D` visual langsung; hanya balok solid yang memakai `StaticBody3D` dan `CollisionShape3D`. `GreyboxLevel.gd` mengatur state cerita dan interaksi satu lokasi; `GreyboxLevelBuilder.gd` menyediakan geometri umum, sedangkan builder gudang, Bu Ratna, desa, dan Rumah Tua membangun lokasi masing-masing. `PrologRoadStop.gd` dan `CutsceneMotorMogok.gd` menangani titik kedatangan dan kejadian di rute.
 
-Menu utama memakai `MainMenuController.gd` sebagai orchestrator tipis. `MainMenuViewBuilder.gd` membangun layout dan menerapkan penyesuaian ukuran, `MainMenuNavigationController.gd` menangani panel kontrol dan input Escape, sedangkan `MainMenuSceneTransition.gd` menangani mulai permainan dan keluar. Menu saat ini tidak menyediakan panel pengaturan audio; pemutaran audio tetap menjadi tanggung jawab `AudioManager` dan tidak ditambahkan sebagai fitur baru dalam refactor ini.
+Menu utama memakai `MainMenuController.gd` sebagai orchestrator tipis. `MainMenuViewBuilder.gd` membangun layout dan menerapkan penyesuaian ukuran, `MainMenuNavigationController.gd` menangani panel kontrol dan input Escape, sedangkan `MainMenuSceneTransition.gd` menangani permainan baru, lanjutkan checkpoint, dan keluar. Menu saat ini tidak menyediakan panel pengaturan audio; pemutaran audio tetap menjadi tanggung jawab `AudioManager` dan tidak ditambahkan sebagai fitur baru dalam refactor ini.
 
 `GhostStalker.gd` mengatur state pengejaran, stun, dan tertangkap. `GhostChaseNavigator.gd` memilih arah lokal dengan pemeriksaan collision, sementara `GhostVisualFactory.gd` membangun siluet procedural hantu. Pemicu cerita dan validasi flash tetap berada pada pemilik gameplay masing-masing; AI belum memiliki patroli atau pencarian target.
 
 ## Batas tanggung jawab sistem
 
 - `GameManager` menangani state aplikasi dan komunikasi ke UI. Audio serta progres misi tidak disimpan di singleton ini.
-- `MissionManager` menjadi pemilik state paket, titik pemulihan prolog, dan progres stage. Perpindahan stage hanya menerima tahap berikutnya yang terdaftar. Serah-terima memvalidasi paket dan stage sebelum mengubah inventaris. `PrologMissionCatalog.tres` menyimpan tujuh definisi stage serta manifest paket dan divalidasi saat manager aktif. Tertangkap mengulang seluruh prolog; belum ada save/load permanen.
+- `MissionManager` menjadi pemilik state paket, titik pemulihan prolog, dan progres stage. Perpindahan stage hanya menerima tahap berikutnya yang terdaftar. Serah-terima memvalidasi paket dan stage sebelum mengubah inventaris. `PrologMissionCatalog.tres` menyimpan tujuh definisi stage serta manifest paket dan divalidasi saat manager aktif.
+- `SaveManager` hanya menerima checkpoint stage 1–6 dengan komposisi paket, urutan rute, misi berikutnya, dan state HP yang sesuai katalog. `SaveFileStore` menulis ke dua slot bergantian. Saat pemain tertangkap atau ending dimulai, save dihapus sehingga kebijakan reset seluruh prolog tetap berlaku.
 - `AudioManager` memiliki player SFX/ambience, prioritas suara, dan fallback audio prosedural. `MotorAudioController` memutar mesin melalui player terpisah supaya ambience dunia tetap berjalan sendiri.
 - `MotorController.gd` menangani input, fisika, kamera berkendara, dan transisi naik/turun. `MotorAudioController.gd`, `MotorCargoVisuals.gd`, `MotorVisualEnhancer.gd`, dan `MotorFirstPersonView.gd` menangani audio serta animasi visual tanpa mengambil alih collision motor.
 - Builder level berbagi fungsi geometri, tetapi isi empat area misi dipisahkan ke script lokasi. Callback interaksi tetap diarahkan ke `GreyboxLevel` sebagai pemilik event cerita.
@@ -103,7 +111,7 @@ $env:APPDATA = "$PWD\.godot\godot_appdata"
 .\tools\check_godot_project.ps1 -GodotExecutable "D:\Program Files\Godot\Godot_v4.7.2-stable_mono_win64_console.exe"
 ```
 
-Runner menggunakan GDScript bawaan Godot tanpa framework eksternal. Untuk menjalankan test suite dan smoke test saja, jalankan `godot --headless --path . --scene res://tests/P1TestRunner.tscn --quit-after 3600`. Rincian validasi dan batas pemeriksaan ada di [docs/P1-system-validation.md](docs/P1-system-validation.md); status checklist regresi ada di [docs/P1-regression-checklist.md](docs/P1-regression-checklist.md).
+Runner menggunakan GDScript bawaan Godot tanpa framework eksternal. Periksa import dan jalankan test misi/smoke dengan `tools/check_godot_project.ps1`; test save/load terisolasi dijalankan dengan `godot --headless --path . --scene res://tests/P3SaveTestRunner.tscn --quit-after 3600`. Rincian validasi P1 ada di [docs/P1-system-validation.md](docs/P1-system-validation.md), checklist regresi ada di [docs/P1-regression-checklist.md](docs/P1-regression-checklist.md), dan arsitektur save/load ada di [docs/P3.1-save-load.md](docs/P3.1-save-load.md).
 
 Profil baseline pembangunan lingkungan headless bisa diulang dengan `godot --headless --path . --scene res://tools/profile_neighborhood.tscn`. Probe mencatat waktu instansiasi/build, statistik frame headless, jumlah node, body, collision shape, mesh, dan body statis yang tidak memiliki collider. Hasil refactor P2 tercatat di `docs/P2.1-neighborhood-refinement.md`, `docs/P2.2-main-menu-refinement.md`, `docs/P2.3-ghost-ai-refinement.md`, `docs/P2.4-collision-performance.md`, dan `docs/P2.5-regression-results.md`.
 

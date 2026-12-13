@@ -23,6 +23,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 MissionManager="*res://scripts/autoload/MissionManager.gd"
 AudioManager="*res://scripts/autoload/AudioManager.gd"
 GameManager="*res://scripts/autoload/GameManager.gd"
+SaveManager="*res://scripts/autoload/SaveManager.gd"
 
 [display]
 

@@ -2,6 +2,7 @@ class_name MainMenuViewBuilder
 extends RefCounted
 
 signal start_requested
+signal continue_requested
 signal controls_requested
 signal quit_requested
 signal controls_close_requested
@@ -28,6 +29,7 @@ const COLOR_ACCENT_HOVER := Color("#c15c49")
 const COLOR_LINE := Color("#39423c")
 
 var start_button: Button
+var continue_button: Button
 var controls_button: Button
 var _quit_button: Button
 var controls_overlay: Control
@@ -200,12 +202,18 @@ func _build_hero() -> Control:
 	start_button.pressed.connect(_emit_start_requested)
 	actions.add_child(start_button)
 
-	controls_button = _make_button("02    LIHAT KONTROL", false, 48)
+	continue_button = _make_button("02    LANJUTKAN SHIFT", false, 48)
+	continue_button.name = "ContinueButton"
+	continue_button.visible = SaveManager.has_valid_save()
+	continue_button.pressed.connect(_emit_continue_requested)
+	actions.add_child(continue_button)
+
+	controls_button = _make_button("03    LIHAT KONTROL", false, 48)
 	controls_button.name = "ControlsButton"
 	controls_button.pressed.connect(_emit_controls_requested)
 	actions.add_child(controls_button)
 
-	_quit_button = _make_button("03    KELUAR", false, 42)
+	_quit_button = _make_button("04    KELUAR", false, 42)
 	_quit_button.name = "QuitButton"
 	_quit_button.add_theme_stylebox_override("normal", _make_style(Color(0.035, 0.045, 0.04, 0.0), Color(0.0, 0.0, 0.0, 0.0), 0, 3))
 	_quit_button.add_theme_stylebox_override("hover", _make_style(Color(0.16, 0.18, 0.16, 0.72), COLOR_LINE, 1, 3))
@@ -541,6 +549,7 @@ func apply_responsive_layout() -> void:
 	_button_gap.custom_minimum_size = Vector2(0, 8 if short_view else (14 if compact else 23))
 	_description_label.custom_minimum_size = Vector2(360, 34 if short_view else 54)
 	start_button.custom_minimum_size = Vector2(330, 43 if short_view else 54)
+	continue_button.custom_minimum_size = Vector2(330, 39 if short_view else 48)
 	controls_button.custom_minimum_size = Vector2(330, 39 if short_view else 48)
 	_quit_button.custom_minimum_size = Vector2(330, 34 if short_view else 42)
 	_bottom_bar.custom_minimum_size = Vector2(0, 18 if short_view else 24)
@@ -552,6 +561,10 @@ func apply_responsive_layout() -> void:
 
 func _emit_start_requested() -> void:
 	start_requested.emit()
+
+
+func _emit_continue_requested() -> void:
+	continue_requested.emit()
 
 
 func _emit_controls_requested() -> void:

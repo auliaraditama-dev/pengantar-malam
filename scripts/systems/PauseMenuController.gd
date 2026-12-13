@@ -43,6 +43,9 @@ func _on_lanjut_pressed() -> void:
 
 
 func _on_ulang_pressed() -> void:
+    if not SaveManager.clear_save():
+        push_error("Checkpoint tidak dapat dibersihkan sebelum mengulang: %s" % SaveManager.last_error)
+        return
     visible = false
     get_tree().paused = false
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

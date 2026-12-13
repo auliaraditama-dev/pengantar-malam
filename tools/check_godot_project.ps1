@@ -59,6 +59,10 @@ Invoke-GodotValidationStep -StepName "Automated tests and scene smoke test" -Arg
 	"--headless", "--path", $repoRoot, "--scene", "res://tests/P1TestRunner.tscn", "--quit-after", "3600"
 )
 
+Invoke-GodotValidationStep -StepName "Save/load validation and checkpoint recovery" -Arguments @(
+	"--headless", "--path", $repoRoot, "--scene", "res://tests/P3SaveTestRunner.tscn", "--quit-after", "3600"
+)
+
 if ($observedWarnings.Count -gt 0) {
 	Write-Output "--- Godot warnings observed ($($observedWarnings.Count)) ---"
 	$observedWarnings | ForEach-Object { Write-Output $_ }
