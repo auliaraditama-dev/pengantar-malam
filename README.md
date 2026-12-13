@@ -56,11 +56,11 @@ Jika pemain tertangkap, permainan mengulang seluruh prolog. Posisi checkpoint ti
 | `scripts/autoload/AudioManager.gd` | Pemutaran SFX, ambience, prioritas suara, dan fallback audio. |
 | `scripts/missions/` dan `resources/missions/` | Resource konfigurasi stage, manifest paket, jumlah dan ID paket wajib, serta syarat pembukaan tujuan. |
 | `scripts/player/` | Kontrol pemain dan fisika motor; komponen visual POV berada di script terpisah. |
-| `scripts/systems/` | Builder per lokasi, visual/audio kendaraan, interaksi, cutscene, dan UI. |
+| `scripts/systems/` | Orchestrator dan builder area, visual/audio kendaraan, interaksi, cutscene, dan UI. |
 | `shaders/` | Shader langit malam, permukaan PSX, dan dithering. |
 | `assets/` | Lokasi opsional untuk model, tekstur, font, dan audio. |
 
-`PrologWorldController.gd` dan `NeighborhoodBuilder.gd` mengatur dunia dan jalan prosedural. `GreyboxLevel.gd` mengatur state cerita dan interaksi satu lokasi; `GreyboxLevelBuilder.gd` menyediakan geometri umum, sedangkan `GreyboxWarehouseBuilder.gd`, `GreyboxRatnaBuilder.gd`, `GreyboxVillageBuilder.gd`, dan `GreyboxOldHouseBuilder.gd` membangun lokasi masing-masing. `PrologRoadStop.gd` dan `CutsceneMotorMogok.gd` menangani titik kedatangan dan kejadian di rute.
+`PrologWorldController.gd` mengatur scene dunia. `NeighborhoodBuilder.gd` menjadi orchestrator untuk jalan prosedural; `NeighborhoodResidentialBuilder.gd`, `NeighborhoodInfrastructureBuilder.gd`, `NeighborhoodRoadsideBuilder.gd`, dan `NeighborhoodAtmosphereBuilder.gd` membangun area sesuai tanggung jawabnya, dengan `NeighborhoodGeometryFactory.gd` sebagai pembuat mesh, material, dan collision bersama. `GreyboxLevel.gd` mengatur state cerita dan interaksi satu lokasi; `GreyboxLevelBuilder.gd` menyediakan geometri umum, sedangkan builder gudang, Bu Ratna, desa, dan Rumah Tua membangun lokasi masing-masing. `PrologRoadStop.gd` dan `CutsceneMotorMogok.gd` menangani titik kedatangan dan kejadian di rute.
 
 ## Batas tanggung jawab sistem
 
@@ -127,7 +127,9 @@ Paket proyek ini menyertakan art pass tambahan untuk satu rute prolog. Gaya visu
 | `assets/textures/world/` | Delapan tekstur prosedural 256 × 256: aspal basah, beton tua, seng berkarat, tanah berumput, plester berlumut, paving, genteng tanah liat dan kayu lapuk. |
 | `assets/audio/ambience/` | `malam_jangkrik.ogg`, `dengung_neon.ogg`, `radio_tv.ogg`, `detak_jam.ogg`, `mesin_motor_loop.ogg`. |
 | `assets/audio/sfx/` | Efek langkah, ketukan, pintu, flash, notifikasi, scan dan stinger. |
-| `scripts/systems/NeighborhoodBuilder.gd` | Jalan, permukiman, warung, kabel, rambu, kabut dan interaksi lingkungan. |
+| `scripts/systems/NeighborhoodBuilder.gd` | Mengatur urutan pembuatan jalan, perumahan, infrastruktur, roadside, dan atmosfer. |
+| `scripts/systems/Neighborhood*Builder.gd` | Builder khusus perumahan/pohon, infrastruktur, roadside, dan atmosfer. |
+| `scripts/systems/NeighborhoodGeometryFactory.gd` | Factory bersama untuk material PSX, mesh balok, dan collision lingkungan. |
 | `scripts/systems/GreyboxLevel.gd` | State, event, dan interaksi area misi. |
 | `scripts/systems/Greybox*Builder.gd` | Geometri bersama dan pembangun khusus gudang, rumah Bu Ratna, desa, serta Rumah Tua. |
 | `scripts/systems/MotorCargoVisuals.gd` | Visual paket COD yang ditampilkan pada rak motor. |

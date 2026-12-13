@@ -1,0 +1,281 @@
+class_name NeighborhoodResidentialBuilder
+extends RefCounted
+
+var output_root: Node3D
+var geometry: NeighborhoodGeometryFactory
+var road_width: float
+var wall_colors: Array[Color]
+var wall_texture_path: String
+var roof_texture_path: String
+var tree_model_path: String
+
+
+func configure(root: Node3D, geometry_factory: NeighborhoodGeometryFactory, width: float, colors: Array[Color], wall_texture: String, roof_texture: String, tree_model: String) -> void:
+	output_root = root
+	geometry = geometry_factory
+	road_width = width
+	wall_colors = colors
+	wall_texture_path = wall_texture
+	roof_texture_path = roof_texture
+	tree_model_path = tree_model
+
+
+func build_house(sisi: float, z_pos: float, seed_idx: int, x_override: float = NAN) -> void:
+	var rumah := Node3D.new()
+	rumah.name = "RumahWarga_%03d_%s" % [seed_idx, "Kiri" if sisi < 0.0 else "Kanan"]
+	var jarak_dari_tengah := (road_width * 0.5) + 6.2
+	var posisi_x: float = sisi * jarak_dari_tengah if is_nan(x_override) else x_override
+	rumah.position = Vector3(posisi_x, 0.0, z_pos)
+	rumah.rotation.y = -PI * 0.5 if sisi > 0.0 else PI * 0.5
+	output_root.add_child(rumah)
+
+	var lebar := randf_range(6.5, 8.5)
+	var tinggi := randf_range(3.2, 4.0)
+	var dalam := randf_range(6.0, 7.5)
+	var col_dinding := wall_colors[posmod(seed_idx, wall_colors.size())]
+	var wall_texture := wall_texture_path
+	var wood_texture := "res://assets/textures/world/weathered_wood.png"
+	var roof_texture := roof_texture_path
+
+	# Massa utama rumah dan lis beton bawah yang sedikit lembap.
+	geometry.create_box("Badan", Vector3(0, tinggi * 0.5, 0), Vector3(lebar, tinggi, dalam), col_dinding, true, rumah, wall_texture)
+	geometry.create_box("PlintBeton", Vector3(0, 0.17, 0), Vector3(lebar + 0.18, 0.34, dalam + 0.18), Color("#555951"), false, rumah, "res://assets/textures/world/concrete_worn.png")
+
+	# Atap pelana dua sisi. Bentuk ini menggantikan atap datar/prism polos.
+	var sudut_atap := deg_to_rad(27.0)
+	var panel_atap_kiri := geometry.create_visual_box("AtapKiri", Vector3(-lebar * 0.25, tinggi + 0.47, 0), Vector3(lebar * 0.58, 0.22, dalam + 0.78), geometry.create_material(Color("#704338"), roof_texture, Vector3(0.72, 0.72, 0.72)), rumah)
+	panel_atap_kiri.rotation.z = sudut_atap
+	var panel_atap_kanan := geometry.create_visual_box("AtapKanan", Vector3(lebar * 0.25, tinggi + 0.47, 0), Vector3(lebar * 0.58, 0.22, dalam + 0.78), geometry.create_material(Color("#704338"), roof_texture, Vector3(0.72, 0.72, 0.72)), rumah)
+	panel_atap_kanan.rotation.z = -sudut_atap
+	geometry.create_visual_box("NokAtap", Vector3(0, tinggi + 1.09, 0), Vector3(0.22, 0.24, dalam + 0.88), geometry.create_material(Color("#49312d"), wood_texture), rumah)
+	for ujung_z in [-1.0, 1.0]:
+		geometry.create_visual_box("LisGable_%s" % str(ujung_z), Vector3(0, tinggi + 0.45, ujung_z * (dalam * 0.5 + 0.2)), Vector3(lebar + 0.15, 0.16, 0.13), geometry.create_material(Color("#3e3330"), wood_texture), rumah)
+
+	# Kanopi teras, dua tiang, undakan dan kusen pintu.
+	geometry.create_visual_box("KanopiTeras", Vector3(0, tinggi - 0.12, dalam * 0.5 + 1.05), Vector3(3.9, 0.18, 2.25), geometry.create_material(Color("#514039"), roof_texture), rumah)
+	for x_post in [-1.78, 1.78]:
+		geometry.create_visual_box("TiangTeras_%s" % str(x_post), Vector3(x_post, (tinggi - 0.2) * 0.5, dalam * 0.5 + 1.85), Vector3(0.16, tinggi - 0.2, 0.16), geometry.create_material(Color("#60483a"), wood_texture), rumah)
+	geometry.create_box("UndakanTeras", Vector3(0, 0.12, dalam * 0.5 + 1.25), Vector3(3.0, 0.24, 1.0), Color("#67635a"), false, rumah, "res://assets/textures/world/concrete_worn.png")
+	# Jalur paving menghubungkan undakan tiap rumah ke trotoar tanpa menutup gerbang pagar.
+	var walkway_start: float = dalam * 0.5 + 1.12
+	var walkway_end: float = 6.05
+	var walkway_length: float = maxf(0.8, walkway_end - walkway_start)
+	var walkway_center: float = (walkway_start + walkway_end) * 0.5
+	geometry.create_box("JalurPavingRumah", Vector3(0.0, -0.015, walkway_center), Vector3(1.32, 0.07, walkway_length), Color("#656361"), false, rumah, "res://assets/textures/world/stone_pavers.png")
+	for path_edge_x in [-0.69, 0.69]:
+		geometry.create_visual_box("LisJalurPavingRumah_%s" % path_edge_x, Vector3(path_edge_x, 0.02, walkway_center), Vector3(0.055, 0.045, walkway_length), geometry.create_material(Color("#514f4d")), rumah)
+	for paver_joint in range(1, 5):
+		var joint_z := walkway_start + walkway_length * float(paver_joint) / 5.0
+		geometry.create_visual_box("SambunganPavingRumah_%d" % paver_joint, Vector3(0.0, 0.022, joint_z), Vector3(1.22, 0.012, 0.035), geometry.create_material(Color("#484a49")), rumah)
+	geometry.create_visual_box("AmbangTrotoarRumah", Vector3(0.0, 0.025, walkway_end - 0.12), Vector3(1.32, 0.045, 0.28), geometry.create_material(Color("#77736a")), rumah)
+	for tactile_index in range(3):
+		var tactile_z := walkway_end - 0.52 + float(tactile_index) * 0.16
+		geometry.create_visual_box("PemanduTrotoarRumah_%d" % tactile_index, Vector3(0.0, 0.053, tactile_z), Vector3(1.12, 0.016, 0.045), geometry.create_material(Color("#b0a895")), rumah)
+	geometry.create_box("Pintu", Vector3(0.0, 1.05, (dalam * 0.5) + 0.08), Vector3(0.98, 2.1, 0.16), Color("#4c352c"), false, rumah, wood_texture)
+	geometry.create_visual_box("KusenPintuKiri", Vector3(-0.56, 1.08, dalam * 0.5 + 0.15), Vector3(0.12, 2.25, 0.12), geometry.create_material(Color("#2c2928"), wood_texture), rumah)
+	geometry.create_visual_box("KusenPintuKanan", Vector3(0.56, 1.08, dalam * 0.5 + 0.15), Vector3(0.12, 2.25, 0.12), geometry.create_material(Color("#2c2928"), wood_texture), rumah)
+	geometry.create_visual_box("AmbangPintu", Vector3(0, 2.2, dalam * 0.5 + 0.15), Vector3(1.24, 0.14, 0.12), geometry.create_material(Color("#2c2928"), wood_texture), rumah)
+	geometry.create_visual_box("GagangPintu", Vector3(0.34, 1.03, dalam * 0.5 + 0.19), Vector3(0.06, 0.16, 0.05), geometry.create_material(Color("#b28b4e")), rumah)
+
+	# Jendela kaca dengan kusen, ambang, pembagi, dan daun jendela.
+	var lampu_menyala := seed_idx % 3 != 1
+	var mat_jendela := StandardMaterial3D.new()
+	mat_jendela.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat_jendela.roughness = 0.88
+	if lampu_menyala:
+		mat_jendela.albedo_color = Color("#b77d47")
+		mat_jendela.emission_enabled = true
+		mat_jendela.emission = Color("#ffb65e")
+		mat_jendela.emission_energy_multiplier = 0.85
+	else:
+		mat_jendela.albedo_color = Color("#151b21")
+	for window_index in range(2):
+		var wx := -1.72 + float(window_index) * 3.44
+		var wz := (dalam * 0.5) + 0.075
+		geometry.create_visual_box("KusenJendelaVertikal_%dA" % window_index, Vector3(wx - 0.66, 1.82, wz + 0.07), Vector3(0.13, 1.3, 0.12), geometry.create_material(Color("#41342e"), wood_texture), rumah)
+		geometry.create_visual_box("KusenJendelaVertikal_%dB" % window_index, Vector3(wx + 0.66, 1.82, wz + 0.07), Vector3(0.13, 1.3, 0.12), geometry.create_material(Color("#41342e"), wood_texture), rumah)
+		geometry.create_visual_box("KusenJendelaAtas_%d" % window_index, Vector3(wx, 2.47, wz + 0.07), Vector3(1.42, 0.13, 0.12), geometry.create_material(Color("#41342e"), wood_texture), rumah)
+		geometry.create_visual_box("KusenJendelaBawah_%d" % window_index, Vector3(wx, 1.17, wz + 0.07), Vector3(1.42, 0.13, 0.12), geometry.create_material(Color("#41342e"), wood_texture), rumah)
+		var pane := MeshInstance3D.new()
+		pane.name = "KacaJendela_%d" % window_index
+		var pane_mesh := BoxMesh.new()
+		pane_mesh.size = Vector3(1.18, 1.05, 0.045)
+		pane.mesh = pane_mesh
+		pane.position = Vector3(wx, 1.82, wz + 0.02)
+		pane.material_override = mat_jendela
+		rumah.add_child(pane)
+		geometry.create_visual_box("MullionJendela_%d" % window_index, Vector3(wx, 1.82, wz + 0.13), Vector3(0.07, 1.05, 0.06), geometry.create_material(Color("#43352f"), wood_texture), rumah)
+		# Dua daun jendela menutup kaca rapat; bilah tipis membuat daun tetap terbaca sebagai kayu.
+		for shutter_side: float in [-1.0, 1.0]:
+			var shutter_x: float = wx + shutter_side * 0.295
+			var shutter_front_z: float = wz + 0.235
+			geometry.create_visual_box("DaunJendelaTertutup_%d_%d" % [window_index, int(shutter_side)], Vector3(shutter_x, 1.82, wz + 0.18), Vector3(0.59, 1.04, 0.1), geometry.create_material(Color("#514039"), wood_texture), rumah)
+			for shutter_slats in range(4):
+				var slat_y := 1.43 + float(shutter_slats) * 0.26
+				geometry.create_visual_box("BilahJendelaTertutup_%d_%d_%d" % [window_index, int(shutter_side), shutter_slats], Vector3(shutter_x, slat_y, shutter_front_z), Vector3(0.54, 0.045, 0.025), geometry.create_material(Color("#76553e"), wood_texture), rumah)
+		geometry.create_visual_box("KaitJendelaTertutup_%d" % window_index, Vector3(wx, 1.82, wz + 0.255), Vector3(0.055, 0.14, 0.025), geometry.create_material(Color("#b29464")), rumah)
+
+	# Lis fasad, talang, pipa air, ventilasi, dan kotak meteran listrik.
+	geometry.create_visual_box("LisBawahAtap", Vector3(0, tinggi + 0.1, dalam * 0.5 + 0.03), Vector3(lebar + 0.2, 0.17, 0.16), geometry.create_material(Color("#59473e"), wood_texture), rumah)
+	geometry.create_visual_box("TalangDepan", Vector3(0, tinggi + 0.03, dalam * 0.5 + 0.45), Vector3(lebar + 0.7, 0.12, 0.15), geometry.create_material(Color("#353a3b"), "res://assets/textures/world/corrugated_rust.png"), rumah)
+	geometry.create_visual_box("PipaTalang", Vector3(lebar * 0.5 - 0.18, tinggi * 0.5, dalam * 0.5 + 0.4), Vector3(0.12, tinggi, 0.12), geometry.create_material(Color("#42484a")), rumah)
+	geometry.create_visual_box("Ventilasi", Vector3(0, tinggi - 0.2, dalam * 0.5 + 0.09), Vector3(0.55, 0.18, 0.08), geometry.create_material(Color("#303438")), rumah)
+	geometry.create_visual_box("MeteranListrik", Vector3(-lebar * 0.5 - 0.08, 1.5, 0.0), Vector3(0.25, 0.42, 0.38), geometry.create_material(Color("#555b58")), rumah)
+
+	# Nomor rumah dan lampu teras memberi landmark visual di kabut.
+	var nomor_rumah_z := dalam * 0.5 + 0.02
+	geometry.create_visual_box("PapanNomorRumah", Vector3(0.95, 2.16, nomor_rumah_z), Vector3(0.64, 0.32, 0.08), geometry.create_material(Color("#303638")), rumah)
+	var nomor := Label3D.new()
+	nomor.name = "NomorRumah"
+	nomor.text = "%02d" % (abs(seed_idx) % 38 + 1)
+	nomor.position = Vector3(0.95, 2.16, dalam * 0.5 + 0.07)
+	nomor.pixel_size = 0.007
+	nomor.font_size = 26
+	nomor.modulate = Color("#e5d5b7")
+	nomor.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	rumah.add_child(nomor)
+	var fixture_mat := geometry.create_material(Color("#ffdf9a") if lampu_menyala else Color("#50483d"))
+	fixture_mat.emission_enabled = lampu_menyala
+	fixture_mat.emission = Color("#ffc36d")
+	fixture_mat.emission_energy_multiplier = 1.35
+	geometry.create_visual_box("DudukanLampuTeras", Vector3(0, 2.55, dalam * 0.5 + 0.18), Vector3(0.32, 0.32, 0.08), geometry.create_material(Color("#393638")), rumah)
+	geometry.create_visual_box("LampuTerasVisual", Vector3(0, 2.55, dalam * 0.5 + 0.25), Vector3(0.22, 0.27, 0.1), fixture_mat, rumah)
+	if lampu_menyala:
+		var porch_light := OmniLight3D.new()
+		porch_light.name = "LampuTeras"
+		porch_light.position = Vector3(0, 2.5, dalam * 0.5 + 0.55)
+		porch_light.light_color = Color("#ffca83")
+		porch_light.light_energy = 0.38
+		porch_light.omni_range = 4.8
+		rumah.add_child(porch_light)
+	if lampu_menyala and seed_idx % 4 == 0:
+		var bollard_z := walkway_end - 0.42
+		geometry.create_visual_box("TapakLampuJalurRumah", Vector3(0.92, 0.08, bollard_z), Vector3(0.24, 0.16, 0.24), geometry.create_material(Color("#4f504e")), rumah)
+		geometry.create_visual_box("TiangLampuJalurRumah", Vector3(0.92, 0.38, bollard_z), Vector3(0.1, 0.46, 0.1), geometry.create_material(Color("#4d4a44")), rumah)
+		var bollard_cap_mat := geometry.create_material(Color("#ffd697"))
+		bollard_cap_mat.emission_enabled = true
+		bollard_cap_mat.emission = Color("#ffc36d")
+		bollard_cap_mat.emission_energy_multiplier = 1.1
+		geometry.create_visual_box("KapLampuJalurRumah", Vector3(0.92, 0.67, bollard_z), Vector3(0.2, 0.12, 0.2), bollard_cap_mat, rumah)
+		var bollard_light := OmniLight3D.new()
+		bollard_light.name = "CahayaLampuJalurRumah"
+		bollard_light.position = Vector3(0.92, 0.72, bollard_z)
+		bollard_light.light_color = Color("#ffca83")
+		bollard_light.light_energy = 0.24
+		bollard_light.omni_range = 3.6
+		rumah.add_child(bollard_light)
+
+	# Pagar depan terbelah di tengah untuk akses pejalan kaki.
+	var fence_z := dalam * 0.5 + 2.3
+	var fence_len := maxf(1.5, (lebar - 1.35) * 0.5)
+	for fence_side in [-1.0, 1.0]:
+		geometry.create_box("PagarDepan_%s" % int(fence_side), Vector3(fence_side * (lebar * 0.5 - fence_len * 0.5), 0.58, fence_z), Vector3(fence_len, 1.12, 0.18), Color("#595652"), false, rumah, wood_texture)
+		for post_index in range(3):
+			var post_x: float = fence_side * (lebar * 0.5 - float(post_index) * (fence_len * 0.5))
+			geometry.create_visual_box("TiangPagar_%s_%d" % [int(fence_side), post_index], Vector3(post_x, 0.6, fence_z), Vector3(0.16, 1.2, 0.2), geometry.create_material(Color("#594536"), wood_texture), rumah)
+	for side_z in [-1.0, 1.0]:
+		geometry.create_box("PagarSamping_%s" % int(side_z), Vector3(side_z * (lebar * 0.5), 0.5, dalam * 0.5 + 1.2), Vector3(0.18, 1.0, 2.3), Color("#595652"), false, rumah, wood_texture)
+
+	# Pot bunga, bangku pendek, dan drum air memberi variasi siluet antarrumah.
+	if seed_idx % 2 == 0:
+		geometry.create_visual_box("PotBunga", Vector3(-2.45, 0.27, dalam * 0.5 + 1.1), Vector3(0.48, 0.54, 0.48), geometry.create_material(Color("#745343")), rumah)
+		var plant := MeshInstance3D.new()
+		plant.name = "TanamanPot"
+		var plant_mesh := SphereMesh.new()
+		plant_mesh.radius = 0.36
+		plant_mesh.height = 0.62
+		plant_mesh.radial_segments = 6
+		plant_mesh.rings = 4
+		plant.mesh = plant_mesh
+		plant.position = Vector3(-2.45, 0.78, dalam * 0.5 + 1.1)
+		plant.material_override = geometry.create_material(Color("#344a35"))
+		rumah.add_child(plant)
+	if seed_idx % 5 == 0:
+		geometry.create_visual_box("BangkuTeras", Vector3(2.1, 0.42, dalam * 0.5 + 1.18), Vector3(1.2, 0.12, 0.42), geometry.create_material(Color("#584333"), wood_texture), rumah)
+		for leg_x in [-0.48, 0.48]:
+			geometry.create_visual_box("KakiBangku_%s" % leg_x, Vector3(2.1 + leg_x, 0.2, dalam * 0.5 + 1.18), Vector3(0.1, 0.4, 0.1), geometry.create_material(Color("#44342b"), wood_texture), rumah)
+func build_tree(sisi: float, z_pos: float, seed_idx: int) -> void:
+	var pohon := Node3D.new()
+	pohon.name = "Pohon_%03d_%s" % [seed_idx, "Kiri" if sisi < 0.0 else "Kanan"]
+	var offset_x := (road_width * 0.5) + randf_range(3.8, 5.9)
+	pohon.position = Vector3(sisi * offset_x, 0.0, z_pos)
+	var skala := randf_range(0.9, 1.35)
+	pohon.scale = Vector3(skala, skala, skala)
+	output_root.add_child(pohon)
+
+	var batang_body := StaticBody3D.new()
+	batang_body.name = "Batang"
+	var trunk_collision := CollisionShape3D.new()
+	var trunk_shape := CylinderShape3D.new()
+	trunk_shape.radius = 0.3
+	trunk_shape.height = 4.0
+	trunk_collision.shape = trunk_shape
+	trunk_collision.position.y = 2.0
+	batang_body.add_child(trunk_collision)
+	pohon.add_child(batang_body)
+
+	if ResourceLoader.exists(tree_model_path):
+		var pohon_scene := load(tree_model_path) as PackedScene
+		if pohon_scene != null:
+			pohon.add_child(pohon_scene.instantiate())
+			return
+
+	var bark_mat := geometry.create_material(Color("#3d3028"), "res://assets/textures/world/weathered_wood.png", Vector3(0.55, 0.55, 0.55))
+	var trunk := MeshInstance3D.new()
+	trunk.name = "BatangVisual"
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.2
+	trunk_mesh.bottom_radius = 0.34
+	trunk_mesh.height = 4.0
+	trunk_mesh.radial_segments = 7
+	trunk.mesh = trunk_mesh
+	trunk.position.y = 2.0
+	trunk.material_override = bark_mat
+	batang_body.add_child(trunk)
+
+	for branch_index in range(3):
+		var branch := MeshInstance3D.new()
+		branch.name = "Cabang_%d" % branch_index
+		var branch_mesh := CylinderMesh.new()
+		branch_mesh.top_radius = 0.08
+		branch_mesh.bottom_radius = 0.15
+		branch_mesh.height = 1.9
+		branch_mesh.radial_segments = 5
+		branch.mesh = branch_mesh
+		var angle := float(branch_index) * TAU / 3.0 + float(seed_idx % 7) * 0.15
+		branch.position = Vector3(cos(angle) * 0.52, 3.2, sin(angle) * 0.52)
+		branch.rotation.z = -cos(angle) * 0.65
+		branch.rotation.x = sin(angle) * 0.65
+		branch.material_override = bark_mat
+		pohon.add_child(branch)
+
+	var canopy_colors := [Color("#1c3329"), Color("#243b2b"), Color("#293f30"), Color("#304632")]
+	for leaf_index in range(5):
+		var canopy := MeshInstance3D.new()
+		canopy.name = "RumpunDaun_%d" % leaf_index
+		var sphere := SphereMesh.new()
+		sphere.radius = randf_range(1.1, 1.55)
+		sphere.height = sphere.radius * 1.55
+		sphere.radial_segments = 7
+		sphere.rings = 5
+		canopy.mesh = sphere
+		var angle := float(leaf_index) * TAU / 5.0
+		canopy.position = Vector3(cos(angle) * 0.72, 4.0 + randf_range(-0.45, 0.6), sin(angle) * 0.72)
+		canopy.material_override = geometry.create_material(canopy_colors[(seed_idx + leaf_index) % canopy_colors.size()])
+		pohon.add_child(canopy)
+
+	# Akar permukaan dan rumput rendah mengikat pohon ke tanah.
+	for root_index in range(3):
+		var root := MeshInstance3D.new()
+		root.name = "Akar_%d" % root_index
+		var root_mesh := CylinderMesh.new()
+		root_mesh.top_radius = 0.07
+		root_mesh.bottom_radius = 0.15
+		root_mesh.height = 0.95
+		root.mesh = root_mesh
+		var root_angle := float(root_index) * TAU / 3.0
+		root.position = Vector3(cos(root_angle) * 0.38, 0.12, sin(root_angle) * 0.38)
+		root.rotation.z = -cos(root_angle) * 1.05
+		root.rotation.x = sin(root_angle) * 1.05
+		root.material_override = bark_mat
+		pohon.add_child(root)

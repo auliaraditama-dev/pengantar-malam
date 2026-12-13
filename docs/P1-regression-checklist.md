@@ -15,6 +15,7 @@ Status mencerminkan hasil pemeriksaan pada 13 Desember 2026. PASS berarti diuji 
 - [PASS] Cutscene mogok tidak menyelesaikan stage 6; turun motor membuka pengambilan paket tanpa menyelesaikan stage.
 - [PASS] Integrasi stage 6–7 menyalakan pengejaran, membuka jalan setelah tiga dobrakan, menyelesaikan stage 7 di zona jalan, lalu memicu ending tepat satu kali.
 - [PASS] Pemulihan scene saat stage 6 mengembalikan state pengejaran dan zona aman tanpa menyelesaikan stage 7.
+- [PASS] Refactor P2.1 mempertahankan jumlah node/mesh/collision/lampu/partikel/label/audio dan jalur roadside interaction.
 
 ## Pemeriksaan manual — wajib sebelum menyatakan playthrough lolos
 
@@ -33,8 +34,8 @@ Status mencerminkan hasil pemeriksaan pada 13 Desember 2026. PASS berarti diuji 
 
 ## Ringkasan status
 
-- PASS: 11
+- PASS: 12
 - FAIL: 0
 - NOT TESTED: 12
 
-Automated runner terakhir: `P1_SUMMARY|PASS=44|FAIL=0|NOT_TESTED=0`. Angka ini menghitung hasil kasus dan pemeriksaan runner otomatis, bukan assertion individual atau item manual pada daftar di atas.
+Automated runner terakhir: `P1_SUMMARY|PASS=57|FAIL=0|NOT_TESTED=0`. Angka ini menghitung hasil kasus dan pemeriksaan runner otomatis, bukan assertion individual atau item manual pada daftar di atas.

@@ -32,7 +32,7 @@ Runner dibuat dengan GDScript bawaan Godot; tidak ada plugin atau framework ekst
 
 - Dua warning `Transisi misi ditolak` memang diharapkan: test sengaja mencoba loncat ke stage 2 saat progres 0 dan mencoba stage 8 setelah stage 7. Runner harus melaporkan hasil test tetap lulus dan tidak ada kegagalan.
 - Editor import pada lingkungan ini mengeluarkan notice `Safe save failed`. Import tetap selesai dengan exit code 0 dan tidak ada kegagalan parsing/script; penyebab filesystem spesifiknya belum dapat dipastikan. Skrip memisahkan pesan ini dari error project, sementara pesan error lain tetap menggagalkan pemeriksaan.
-- Smoke test menggunakan scene dan state produksi, tetapi tidak menggantikan playthrough manual, uji fisika motor, evaluasi navigasi hantu di level, atau pemeriksaan visual cutscene/ending. Kebijakan tertangkap tetap mengulang seluruh prolog dan save/load permanen belum tersedia.
+- Smoke test menggunakan scene dan state produksi, tetapi tidak menggantikan playthrough manual, uji fisika motor, evaluasi navigasi hantu di level, atau pemeriksaan visual cutscene/ending. Kebijakan tertangkap tetap mengulang seluruh prolog dan save/load permanen belum tersedia. Setelah P2.1, runner juga membandingkan jumlah dan jalur node lingkungan dengan baseline sebelum refactor.
 
 ## Berkas terkait
 

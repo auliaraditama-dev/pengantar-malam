@@ -45,6 +45,7 @@ func _run_suite() -> void:
 	add_child(world)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	_check_neighborhood_build_snapshot(world.get_node("LingkunganJalan"))
 	_check(world.get_node_or_null("Player") is CharacterBody3D, "PrologWorld player reference resolves")
 	_check(world.get_node_or_null("MotorHonda") is CharacterBody3D, "PrologWorld motorcycle reference resolves")
 	_check(world.get_node_or_null("CutsceneMogokArea") is Area3D, "Motor breakdown trigger resolves")
@@ -78,6 +79,44 @@ func _scan_project_resources(directory_path: String) -> void:
 			_fail("Resource loads: %s" % resource_path)
 		else:
 			_loaded_resources += 1
+
+
+func _check_neighborhood_build_snapshot(neighborhood: Node) -> void:
+	var counts: Dictionary = {
+		"nodes": 0,
+		"StaticBody3D": 0,
+		"CollisionShape3D": 0,
+		"MeshInstance3D": 0,
+		"OmniLight3D": 0,
+		"GPUParticles3D": 0,
+		"AudioStreamPlayer3D": 0,
+		"Label3D": 0
+	}
+	_count_neighborhood_node_types(neighborhood, counts)
+	_check(neighborhood.get_child_count() == 813, "Neighborhood direct-child structure stays unchanged")
+	_check(int(counts["nodes"]) == 5554, "Neighborhood total generated-node count stays unchanged")
+	_check(int(counts["StaticBody3D"]) == 572, "Neighborhood static-body count stays unchanged")
+	_check(int(counts["CollisionShape3D"]) == 247, "Neighborhood collision-shape count stays unchanged")
+	_check(int(counts["MeshInstance3D"]) == 4459, "Neighborhood visual-mesh count stays unchanged")
+	_check(int(counts["OmniLight3D"]) == 34, "Neighborhood light count stays unchanged")
+	_check(int(counts["GPUParticles3D"]) == 15, "Neighborhood particle count stays unchanged")
+	_check(int(counts["AudioStreamPlayer3D"]) == 1, "Neighborhood ambience node count stays unchanged")
+	_check(int(counts["Label3D"]) == 39, "Neighborhood 3D label count stays unchanged")
+	_check(neighborhood.get_node_or_null("WarungPakDarto") != null, "Roadside stall keeps its expected scene path")
+	_check(neighborhood.get_node_or_null("HalamanRumahTua") != null, "Old-house approach keeps its expected scene path")
+	var sign_interaction: StaticBody3D = neighborhood.get_node_or_null("Rambu_GANGHAJISOMAD/InteraksiRambu") as StaticBody3D
+	_check(sign_interaction != null, "Road sign interaction keeps its expected scene path")
+	if sign_interaction != null:
+		_check(sign_interaction.is_connected("interacted", Callable(neighborhood, "_on_environment_prop_interacted")), "Roadside interaction remains connected to the world handler")
+
+
+func _count_neighborhood_node_types(node: Node, counts: Dictionary) -> void:
+	counts["nodes"] = int(counts["nodes"]) + 1
+	var type_name: String = node.get_class()
+	if counts.has(type_name):
+		counts[type_name] = int(counts[type_name]) + 1
+	for child: Node in node.get_children():
+		_count_neighborhood_node_types(child, counts)
 
 
 func _run_prolog_escape_integration() -> void:
