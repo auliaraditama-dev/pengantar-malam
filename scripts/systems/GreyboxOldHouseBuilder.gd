@@ -53,6 +53,13 @@ func _build_old_house() -> void:
 	_make_box("LorongKanan", Vector3(2.4, 1.5, -7.6), Vector3(0.2, 3.0, 5.8), Color("#403837"), true, "", "Periksa", null, "res://assets/textures/world/plaster_moss.png")
 	_make_box("DindingDapurKiri", Vector3(-4.7, 1.5, -10.5), Vector3(4.6, 3.0, 0.2), Color("#423b3a"), true, "", "Periksa", null, "res://assets/textures/world/plaster_moss.png")
 	_make_box("DindingDapurKanan", Vector3(4.7, 1.5, -10.5), Vector3(4.6, 3.0, 0.2), Color("#423b3a"), true, "", "Periksa", null, "res://assets/textures/world/plaster_moss.png")
+	# Tutup celah 1,5 m di kiri/kanan daun pintu belakang; sisakan bukaan persis selebar pintu.
+	var kitchen_back_fill_left := _make_box("DindingDapurSisiPintuKiri", Vector3(-1.68, 1.5, -10.5), Vector3(1.56, 3.0, 0.2), Color("#423b3a"), true, "", "Periksa", null, "res://assets/textures/world/plaster_moss.png")
+	var kitchen_back_fill_right := _make_box("DindingDapurSisiPintuKanan", Vector3(1.68, 1.5, -10.5), Vector3(1.56, 3.0, 0.2), Color("#423b3a"), true, "", "Periksa", null, "res://assets/textures/world/plaster_moss.png")
+	var kitchen_back_lintel := _make_box("AmbangAtasPintuDapurBelakang", Vector3(0.0, 2.6, -10.5), Vector3(1.8, 0.8, 0.2), Color("#423b3a"), true, "", "Periksa", null, "res://assets/textures/world/plaster_moss.png")
+	_register_old_house_shell_visual(kitchen_back_fill_left)
+	_register_old_house_shell_visual(kitchen_back_fill_right)
+	_register_old_house_shell_visual(kitchen_back_lintel)
 	_make_box("LemariTua", Vector3(4.3, 1.2, -1.2), Vector3(1.2, 2.4, 0.9), Color("#392c2a"))
 	_make_box("SofaKain", Vector3(-3.3, 0.55, -1.0), Vector3(2.0, 1.1, 0.9), Color("#aaa69a"), true, "", "Periksa", null, "res://assets/textures/world/weathered_wood.png")
 	_make_box("MejaDapur", Vector3(0.0, 0.48, -8.4), Vector3(2.4, 0.96, 1.0), Color("#4a4038"))
@@ -162,7 +169,59 @@ func _build_old_house() -> void:
 	old_flicker.tween_property(old_light, "light_energy", 0.12, 0.18)
 	old_flicker.tween_property(old_light, "light_energy", 0.34, 0.12)
 	old_flicker.tween_interval(3.1)
+	_build_old_house_architecture_details()
 	_integrate_old_house_visual()
+
+
+func _register_old_house_shell_visual(wall_body: StaticBody3D) -> void:
+	var wall_visual := wall_body.get_node_or_null("Visual") as MeshInstance3D
+	if wall_visual != null and not _old_house_model_shell_visuals.has(wall_visual):
+		_old_house_model_shell_visuals.append(wall_visual)
+
+
+func _build_old_house_architecture_details() -> void:
+	# Genteng berusuk mengikuti kemiringan atap utama dan tetap bebas collision.
+	var roof_pitch: float = deg_to_rad(14.0)
+	for rib_index in range(6):
+		var left_x: float = -6.25 + float(rib_index) * 1.08
+		var left_y: float = 3.58 + tan(roof_pitch) * (left_x + 3.35) + 0.12
+		var left_rib := _make_visual_box("RusukGentengRumahTuaKiri_%d" % rib_index, Vector3(left_x, left_y, -0.1), Vector3(0.045, 0.035, 11.95), Color("#493735"))
+		left_rib.rotation.z = roof_pitch
+		var right_x: float = 0.85 + float(rib_index) * 1.08
+		var right_y: float = 3.58 - tan(roof_pitch) * (right_x - 3.35) + 0.12
+		var right_rib := _make_visual_box("RusukGentengRumahTuaKanan_%d" % rib_index, Vector3(right_x, right_y, -0.1), Vector3(0.045, 0.035, 11.95), Color("#493735"))
+		right_rib.rotation.z = -roof_pitch
+
+	# Atap seng tua menutup sayap dapur belakang tanpa menyentuh pintu atau jalur lari.
+	var kitchen_roof_pitch: float = deg_to_rad(-5.6)
+	var kitchen_roof := _make_visual_box("AtapDapurBelakang", Vector3(0.0, 3.26, -8.3), Vector3(5.25, 0.16, 5.35), Color("#393333"), null, "res://assets/textures/world/corrugated_rust.png")
+	kitchen_roof.rotation.x = kitchen_roof_pitch
+	_make_visual_box("LisAtapBelakangDapur", Vector3(0.0, 3.0, -10.98), Vector3(5.4, 0.14, 0.16), Color("#473a35"))
+	for roof_edge_x: float in [-2.62, 2.62]:
+		_make_visual_box("LisSampingAtapDapur_%s" % roof_edge_x, Vector3(roof_edge_x, 3.26, -8.3), Vector3(0.12, 0.12, 5.25), Color("#4a3b36"))
+	for corrugation_index in range(11):
+		var corrugation_x: float = -2.35 + float(corrugation_index) * 0.47
+		var corrugation := _make_visual_box("RusukSengAtapDapur_%02d" % corrugation_index, Vector3(corrugation_x, 3.27, -8.3), Vector3(0.035, 0.035, 5.2), Color("#51413b"))
+		corrugation.rotation.x = kitchen_roof_pitch
+
+	# Beton kusam, balok kayu, dan lembap mempertegas perimeter tanpa mengubah collision aslinya.
+	for wall_side: float in [-1.0, 1.0]:
+		for stain_index in range(3):
+			var stain_z: float = -3.4 + float(stain_index) * 3.4
+			_make_visual_box("LumutDindingSampingRumahTua_%s_%d" % [wall_side, stain_index], Vector3(wall_side * 7.215, 0.62, stain_z), Vector3(0.025, 0.72, 0.82), Color("#40463e"), null, "res://assets/textures/world/plaster_moss.png")
+		_make_visual_box("PondasiDindingSampingRumahTua_%s" % wall_side, Vector3(wall_side * 7.215, 0.28, 0.25), Vector3(0.035, 0.48, 9.82), Color("#514f4b"), null, "res://assets/textures/world/concrete_worn.png")
+		_make_visual_box("BalokSudutRumahTua_%s" % wall_side, Vector3(wall_side * 7.19, 1.55, -4.68), Vector3(0.08, 3.0, 0.22), Color("#392f2b"))
+
+	# Rangka rak dan perlengkapan dinding dapur berada di sisi koridor, jauh dari sumbu escape.
+	_make_visual_box("RakPerkakasDapurBelakang", Vector3(-2.27, 2.2, -8.25), Vector3(0.12, 0.12, 1.55), Color("#4b3930"), null, "res://assets/textures/world/weathered_wood.png")
+	for utensil_index in range(3):
+		var utensil_z: float = -8.75 + float(utensil_index) * 0.5
+		_make_visual_box("GantunganPanciDapur_%d" % utensil_index, Vector3(-2.23, 1.83, utensil_z), Vector3(0.045, 0.32, 0.2), Color("#4b4a47"))
+
+	# Meja dapur tetap pada posisi lama; lapisan dan barang kecil hanya memperkaya visual permukaannya.
+	_make_visual_box("TopMejaDapurTua", Vector3(0.0, 0.98, -8.4), Vector3(2.32, 0.04, 0.94), Color("#554238"), null, "res://assets/textures/world/weathered_wood.png")
+	_make_visual_box("TalenanDapurTua", Vector3(-0.62, 1.015, -8.4), Vector3(0.46, 0.025, 0.34), Color("#806348"))
+	_make_visual_box("MangkukDapurTua", Vector3(0.38, 1.04, -8.28), Vector3(0.32, 0.08, 0.28), Color("#817360"))
 
 
 func _integrate_old_house_visual() -> void:

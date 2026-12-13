@@ -18,6 +18,7 @@ func _build_village() -> void:
 	var roof_right := _make_visual_box("AtapMiringKananPos", Vector3(1.05, 2.7, -2.4), Vector3(2.3, 0.16, 3.7), Color("#4a3b32"), null, "res://assets/textures/world/corrugated_rust.png")
 	roof_right.rotation.z = deg_to_rad(-17.0)
 	_make_visual_box("NokAtapPos", Vector3(0, 3.05, -2.4), Vector3(0.18, 0.18, 3.8), Color("#2f2b2b"), null, "res://assets/textures/world/weathered_wood.png")
+	_build_ronda_roof_details()
 	# Papan desa berdiri pada dua tiang; volume interaksinya tidak menambah mesh kedua.
 	var road_sign_pos := Vector3(-4.1, 1.76, 2.22)
 	_make_box("PapanJalan", road_sign_pos, Vector3(2.35, 1.22, 0.16), Color("#62472f"), false, "", "Periksa")
@@ -110,12 +111,14 @@ func _build_village() -> void:
 	_make_fixed_label("TulisanPapanNamaPos", "POS RONDA  /  SUKAMATI", Vector3(0.0, 2.08, -0.54), Color("#e4d2b4"), 0.0035, 22)
 	_make_fixed_label("JudulPeringatanPos", "PERINGATAN  /  DESA SUKAMATI", Vector3(-4.0, 2.29, -0.25), Color("#f0d6b6"), 0.004, 17)
 	_make_fixed_label("IsiPeringatanPos", "AREA DIKOSONGKAN\nRUMAH KOSONG DI SAMPING POS\nDILARANG MASUK SENDIRIAN", Vector3(-4.0, 1.61, -0.25), Color("#ddd2bd"), 0.004, 14)
-	_make_visual_box("JamDindingPos", Vector3(0, 2.0, -0.68), Vector3(0.62, 0.62, 0.08), Color("#b1a58b"))
-	_make_fixed_label("TulisanJamPos", "23:47", Vector3(0, 2.02, -0.62), Color("#29292b"), 0.003, 28)
+	# Jam dipasang di tiang kiri agar tidak menutupi papan nama pos.
+	_make_visual_box("JamDindingPos", Vector3(-1.58, 1.82, -1.18), Vector3(0.62, 0.62, 0.08), Color("#b1a58b"))
+	_make_fixed_label("TulisanJamPos", "23:47", Vector3(-1.58, 1.84, -1.13), Color("#29292b"), 0.003, 28)
 	_make_visual_box("RakSandalPos", Vector3(2.2, 0.2, 2.4), Vector3(0.72, 0.16, 0.48), Color("#594837"))
 	_make_visual_box("SandalKiriPos", Vector3(2.05, 0.12, 2.34), Vector3(0.22, 0.08, 0.42), Color("#24272a"))
 	_make_visual_box("SandalKananPos", Vector3(2.34, 0.12, 2.4), Vector3(0.22, 0.08, 0.42), Color("#24272a"))
 	_make_light(Vector3(0, 2.6, 1.0), 0.75, Color(0.45, 0.62, 0.78), 12.0)
+	_build_sukamati_atmosphere_details()
 
 	roof_ghost = GHOST_SCENE.instantiate() as CharacterBody3D
 	roof_ghost.name = "GhostAtap"
@@ -159,6 +162,15 @@ func _build_abandoned_village_house() -> void:
 	roof_left.rotation.z = deg_to_rad(18.0)
 	var roof_right := _make_visual_box("AtapPelanaRumahKosongKanan", Vector3(1.05, 3.12, 0.0), Vector3(2.45, 0.18, 4.25), Color("#393537"), house, "res://assets/textures/world/corrugated_rust.png")
 	roof_right.rotation.z = deg_to_rad(-18.0)
+	for ridge_index in range(5):
+		var left_x: float = -1.92 + float(ridge_index) * 0.34
+		var left_y: float = 3.12 + tan(deg_to_rad(18.0)) * (left_x + 1.05) + 0.095
+		var left_rib := _make_visual_box("RusukAtapRumahKosongKiri_%d" % ridge_index, Vector3(left_x, left_y, 0.0), Vector3(0.04, 0.03, 4.08), Color("#4a403a"), house)
+		left_rib.rotation.z = deg_to_rad(18.0)
+		var right_x: float = 0.56 + float(ridge_index) * 0.34
+		var right_y: float = 3.12 - tan(deg_to_rad(18.0)) * (right_x - 1.05) + 0.095
+		var right_rib := _make_visual_box("RusukAtapRumahKosongKanan_%d" % ridge_index, Vector3(right_x, right_y, 0.0), Vector3(0.04, 0.03, 4.08), Color("#4a403a"), house)
+		right_rib.rotation.z = deg_to_rad(-18.0)
 	_make_visual_box("NokAtapRumahKosong", Vector3(0.0, 3.72, 0.0), Vector3(0.18, 0.18, 4.4), Color("#29282a"), house, "res://assets/textures/world/weathered_wood.png")
 	for fascia_z in [-1.98, 1.98]:
 		_make_visual_box("LisAtapRumahKosong_%s" % fascia_z, Vector3(0.0, 2.74, fascia_z), Vector3(4.6, 0.14, 0.15), Color("#4d3e34"), house, "res://assets/textures/world/weathered_wood.png")
@@ -173,6 +185,119 @@ func _build_abandoned_village_house() -> void:
 	_make_visual_box("KesetKusutRumahKosong", Vector3(0.0, 0.025, 2.3), Vector3(1.25, 0.035, 0.48), Color("#393330"), house)
 	_make_visual_box("PapanPagarRumahKosongKiri", Vector3(-2.65, 0.7, 1.55), Vector3(0.12, 1.4, 1.0), Color("#4d4036"), house, "res://assets/textures/world/weathered_wood.png")
 	_make_visual_box("PapanPagarRumahKosongKanan", Vector3(2.65, 0.7, 1.55), Vector3(0.12, 1.4, 1.0), Color("#4d4036"), house, "res://assets/textures/world/weathered_wood.png")
+	_build_abandoned_house_damage_details(house)
+
+
+func _build_ronda_roof_details() -> void:
+	# Rusuk seng mengikuti kemiringan panel atap yang sudah ada, tanpa menambah collider.
+	for rib_index in range(4):
+		var left_x: float = -1.85 + float(rib_index) * 0.55
+		var left_y: float = 2.7 + tan(deg_to_rad(17.0)) * (left_x + 1.05) + 0.09
+		var left_rib := _make_visual_box("RusukSengPosKiri_%d" % rib_index, Vector3(left_x, left_y, -2.4), Vector3(0.045, 0.035, 3.55), Color("#55483d"))
+		left_rib.rotation.z = deg_to_rad(17.0)
+		var right_x: float = 0.2 + float(rib_index) * 0.55
+		var right_y: float = 2.7 - tan(deg_to_rad(17.0)) * (right_x - 1.05) + 0.09
+		var right_rib := _make_visual_box("RusukSengPosKanan_%d" % rib_index, Vector3(right_x, right_y, -2.4), Vector3(0.045, 0.035, 3.55), Color("#55483d"))
+		right_rib.rotation.z = deg_to_rad(-17.0)
+	# Balok kasau terlihat dari bawah dan menegaskan rangka kayu pos.
+	for rafter_index in range(4):
+		var rafter_z: float = -3.3 + float(rafter_index) * 0.58
+		var left_rafter := _make_visual_box("KasauPosKiri_%d" % rafter_index, Vector3(-1.05, 2.57, rafter_z), Vector3(2.35, 0.09, 0.1), Color("#584635"))
+		left_rafter.rotation.z = deg_to_rad(17.0)
+		var right_rafter := _make_visual_box("KasauPosKanan_%d" % rafter_index, Vector3(1.05, 2.57, rafter_z), Vector3(2.35, 0.09, 0.1), Color("#584635"))
+		right_rafter.rotation.z = deg_to_rad(-17.0)
+
+	# Sambungan papan lantai panggung hanya garis mesh tipis di atas dek asli.
+	for plank_index in range(7):
+		var plank_z: float = -3.62 + float(plank_index) * 0.4
+		_make_visual_box("SambunganDekPos_%d" % plank_index, Vector3(0.0, 0.367, plank_z), Vector3(3.22, 0.012, 0.018), Color("#3f332a"))
+
+
+func _build_abandoned_house_damage_details(house: Node3D) -> void:
+	# Lumut ditempel pada permukaan, sedangkan collision rumah dan ruang kosongnya tetap seperti semula.
+	for stain_side: float in [-1.0, 1.0]:
+		_make_visual_box("LumutFasadRumahKosong_%s" % stain_side, Vector3(stain_side * 1.88, 0.54, 1.94), Vector3(0.42, 0.62, 0.025), Color("#4e5548"), house, "res://assets/textures/world/plaster_moss.png")
+		_make_visual_box("LumutDindingSampingRumahKosong_%s" % stain_side, Vector3(stain_side * 2.235, 0.52, -0.95), Vector3(0.025, 0.58, 0.92), Color("#465044"), house, "res://assets/textures/world/plaster_moss.png")
+
+	for board_index in range(4):
+		var board_y: float = 0.48 + float(board_index) * 0.39
+		for nail_side: float in [-1.0, 1.0]:
+			_make_visual_box("PakuPapanPintuRumahKosong_%d_%s" % [board_index, nail_side], Vector3(nail_side * 0.43, board_y, 2.02), Vector3(0.035, 0.035, 0.018), Color("#8d765b"), house)
+
+	# Dua bidang gelap kecil memberi kesan genteng terangkat tanpa menutup siluet GhostAtap di bubungan.
+	var roof_damage_left := _make_visual_box("GentengBocorKiriRumahKosong", Vector3(-1.32, 3.17, 1.02), Vector3(0.52, 0.025, 0.72), Color("#242629"), house)
+	roof_damage_left.rotation.z = deg_to_rad(18.0)
+	var roof_damage_right := _make_visual_box("GentengBocorKananRumahKosong", Vector3(1.34, 3.17, -1.1), Vector3(0.48, 0.025, 0.68), Color("#242629"), house)
+	roof_damage_right.rotation.z = deg_to_rad(-18.0)
+
+
+func _build_sukamati_atmosphere_details() -> void:
+	# Genangan dan daun kecil memberi pantulan hujan; semuanya berada di atas jalan, tanpa collider.
+	var wet_positions: Array[Vector3] = [
+		Vector3(-2.55, 0.012, 4.55),
+		Vector3(2.7, 0.012, 4.8),
+		Vector3(0.9, 0.012, 0.8),
+		Vector3(-1.7, 0.012, -4.85)
+	]
+	var wet_sizes: Array[Vector3] = [
+		Vector3(0.92, 0.012, 0.32),
+		Vector3(1.1, 0.012, 0.42),
+		Vector3(0.72, 0.012, 0.28),
+		Vector3(0.8, 0.012, 0.36)
+	]
+	for wet_index in range(wet_positions.size()):
+		var puddle := _make_visual_box("GenanganAspalDesa_%d" % wet_index, wet_positions[wet_index], wet_sizes[wet_index], Color("#41474a"), null, "res://assets/textures/world/asphalt_wet.png")
+		puddle.rotation.y = -0.16 + float(wet_index) * 0.13
+		var puddle_material := puddle.material_override as StandardMaterial3D
+		if puddle_material != null:
+			puddle_material.roughness = 0.24
+			puddle_material.metallic = 0.1
+
+	# Lampu kampung diletakkan di sudut luar area supaya tidak memotong jalur atau pandangan ke atap.
+	_make_visual_box("TiangLampuJalanDesa", Vector3(-5.35, 1.85, -5.25), Vector3(0.12, 3.7, 0.12), Color("#454746"))
+	_make_visual_box("LenganLampuJalanDesa", Vector3(-5.08, 3.55, -5.25), Vector3(0.62, 0.075, 0.075), Color("#454746"))
+	var lamp_head := _make_visual_box("KapLampuJalanDesa", Vector3(-4.78, 3.42, -5.25), Vector3(0.34, 0.14, 0.24), Color("#e3bb77"))
+	var lamp_material := lamp_head.material_override as StandardMaterial3D
+	if lamp_material != null:
+		lamp_material.emission_enabled = true
+		lamp_material.emission = Color("#d99d55")
+		lamp_material.emission_energy_multiplier = 0.32
+	_make_light(Vector3(-4.78, 3.3, -5.25), 0.48, Color("#d99d55"), 7.2)
+
+	_add_village_banana_plant("PisangSudutDesa", Vector3(5.25, 0.0, 5.05))
+	_add_village_banana_plant("PisangSisiJalanDesa", Vector3(-5.35, 0.0, 5.05))
+
+
+func _add_village_banana_plant(plant_name: String, plant_position: Vector3) -> void:
+	var plant := Node3D.new()
+	plant.name = plant_name
+	plant.position = plant_position
+	add_child(plant)
+
+	var stem := MeshInstance3D.new()
+	stem.name = "Batang"
+	var stem_mesh := CylinderMesh.new()
+	stem_mesh.top_radius = 0.07
+	stem_mesh.bottom_radius = 0.12
+	stem_mesh.height = 1.05
+	stem_mesh.radial_segments = 6
+	stem.mesh = stem_mesh
+	stem.position.y = 0.52
+	stem.material_override = _make_material(Color("#343c2c"))
+	plant.add_child(stem)
+
+	var leaf_colors: Array[Color] = [Color("#263d2a"), Color("#30482e"), Color("#3a4a31")]
+	for leaf_index in range(6):
+		var angle: float = float(leaf_index) * TAU / 6.0
+		var leaf := MeshInstance3D.new()
+		leaf.name = "Daun_%d" % leaf_index
+		var leaf_mesh := BoxMesh.new()
+		leaf_mesh.size = Vector3(0.22, 0.055, 1.45)
+		leaf.mesh = leaf_mesh
+		leaf.position = Vector3(sin(angle) * 0.38, 0.98 + float(leaf_index % 2) * 0.08, cos(angle) * 0.38)
+		leaf.rotation = Vector3(-0.3, angle, sin(angle) * 0.18)
+		leaf.material_override = _make_material(leaf_colors[leaf_index % leaf_colors.size()])
+		plant.add_child(leaf)
 
 
 

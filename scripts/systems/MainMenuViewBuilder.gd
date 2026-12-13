@@ -140,9 +140,9 @@ func _build_top_bar() -> Control:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
 
-	var build := _make_label("ARSIP PERJALANAN   •   SHIFT 01", 9, COLOR_DIM, true)
-	build.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	bar.add_child(build)
+	var build_label := _make_label("ARSIP PERJALANAN   •   SHIFT 01", 9, COLOR_DIM, true)
+	build_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bar.add_child(build_label)
 	return bar
 
 

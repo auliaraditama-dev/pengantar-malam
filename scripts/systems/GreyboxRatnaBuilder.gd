@@ -103,6 +103,15 @@ func _build_bu_ratna_zone() -> void:
 	roof_left.rotation.z = deg_to_rad(15.5)
 	var roof_right := _make_visual_box("PanelAtapPelanaKananBuRatna", Vector3(2.15, 4.12, 0.0), Vector3(4.55, 0.18, 9.0), Color("#704438"), null, "res://assets/textures/world/terracotta_roof.png")
 	roof_right.rotation.z = deg_to_rad(-15.5)
+	for tile_index in range(6):
+		var tile_x_left: float = -3.8 + float(tile_index) * 0.7
+		var tile_y_left: float = 4.12 + tan(deg_to_rad(15.5)) * (tile_x_left + 2.15) + 0.105
+		var left_tile_ridge := _make_visual_box("RusukGentengKiriBuRatna_%d" % tile_index, Vector3(tile_x_left, tile_y_left, 0.0), Vector3(0.045, 0.035, 8.88), Color("#624036"))
+		left_tile_ridge.rotation.z = deg_to_rad(15.5)
+		var tile_x_right: float = 0.3 + float(tile_index) * 0.7
+		var tile_y_right: float = 4.12 - tan(deg_to_rad(15.5)) * (tile_x_right - 2.15) + 0.105
+		var right_tile_ridge := _make_visual_box("RusukGentengKananBuRatna_%d" % tile_index, Vector3(tile_x_right, tile_y_right, 0.0), Vector3(0.045, 0.035, 8.88), Color("#624036"))
+		right_tile_ridge.rotation.z = deg_to_rad(-15.5)
 	_make_visual_box("NokAtapBuRatna", Vector3(0.0, 4.72, 0.0), Vector3(0.2, 0.2, 9.15), Color("#49332d"), null, "res://assets/textures/world/weathered_wood.png")
 	for fascia_z in [-4.48, 4.48]:
 		_make_visual_box("LisSegitigaAtapBuRatna_%s" % fascia_z, Vector3(0.0, 3.92, fascia_z), Vector3(8.9, 0.2, 0.16), Color("#493b34"), null, "res://assets/textures/world/weathered_wood.png")
@@ -169,6 +178,226 @@ func _build_bu_ratna_zone() -> void:
 	_make_visual_box("PiringJamBuRatna", Vector3(-3.79, 2.65, 1.65), Vector3(0.02, 0.42, 0.42), Color("#d6c7a7"))
 	_make_visual_box("SepatuTerasKiriBuRatna", Vector3(2.0, 0.11, 3.2), Vector3(0.28, 0.1, 0.42), Color("#24282a"))
 	_make_visual_box("SepatuTerasKananBuRatna", Vector3(2.4, 0.11, 3.2), Vector3(0.28, 0.1, 0.42), Color("#302a27"))
+	_build_ratna_compound_fence()
+	_build_ratna_surface_and_interior_details()
+	_build_ratna_alley_details()
+
+
+func _build_ratna_compound_fence() -> void:
+	# Pagar mengikuti halaman yang sudah ada; bukaan tengah 2.2 m sejajar pintu dan jalur paving.
+	var fence_collision_root := Node3D.new()
+	fence_collision_root.name = "CollisionPagarBuRatna"
+	add_child(fence_collision_root)
+	for side: float in [-1.0, 1.0]:
+		var side_z: float = side * 2.85
+		_make_visual_box("DindingPagarSampingBuRatna_%s" % side, Vector3(6.675, 0.35, side_z), Vector3(3.35, 0.7, 0.16), Color("#5d5b55"), null, "res://assets/textures/world/concrete_worn.png")
+		_add_ratna_fence_collision("CollisionPagarSampingBuRatna_%s" % side, Vector3(6.675, 0.35, side_z), Vector3(3.35, 0.7, 0.16), fence_collision_root)
+		for post_x: float in [5.0, 6.675, 8.35]:
+			_make_visual_box("PilarPagarSampingBuRatna_%s_%s" % [side, post_x], Vector3(post_x, 0.62, side_z), Vector3(0.2, 1.24, 0.22), Color("#777166"), null, "res://assets/textures/world/concrete_worn.png")
+		for bar_index in range(7):
+			var bar_x: float = 5.22 + float(bar_index) * 0.48
+			_make_visual_box("JerujiPagarSampingBuRatna_%s_%d" % [side, bar_index], Vector3(bar_x, 1.0, side_z), Vector3(0.045, 0.62, 0.045), Color("#393d3e"))
+		_make_visual_box("RelAtasPagarSampingBuRatna_%s" % side, Vector3(6.675, 1.31, side_z), Vector3(3.35, 0.07, 0.07), Color("#484b4a"))
+
+	for side: float in [-1.0, 1.0]:
+		var segment_z: float = side * 1.975
+		_make_visual_box("DindingPagarDepanBuRatna_%s" % side, Vector3(8.35, 0.35, segment_z), Vector3(0.16, 0.7, 1.75), Color("#5d5b55"), null, "res://assets/textures/world/concrete_worn.png")
+		_add_ratna_fence_collision("CollisionPagarDepanBuRatna_%s" % side, Vector3(8.35, 0.35, segment_z), Vector3(0.16, 0.7, 1.75), fence_collision_root)
+		for bar_index in range(4):
+			var bar_z: float = side * (1.25 + float(bar_index) * 0.43)
+			_make_visual_box("JerujiPagarDepanBuRatna_%s_%d" % [side, bar_index], Vector3(8.35, 1.0, bar_z), Vector3(0.045, 0.62, 0.045), Color("#393d3e"))
+		_make_visual_box("RelAtasPagarDepanBuRatna_%s" % side, Vector3(8.35, 1.31, segment_z), Vector3(0.07, 0.07, 1.75), Color("#484b4a"))
+		_make_visual_box("PilarGerbangBuRatna_%s" % side, Vector3(8.35, 0.62, side * 1.1), Vector3(0.22, 1.24, 0.22), Color("#777166"), null, "res://assets/textures/world/concrete_worn.png")
+		# Daun gerbang terbuka menempel ke sisi luar bukaan; jalur tengah tidak terhalang.
+		var gate_z: float = side * 1.1
+		for rail_y: float in [0.18, 1.02]:
+			_make_visual_box("RelGerbangBuRatna_%s_%s" % [side, rail_y], Vector3(7.78, rail_y, gate_z), Vector3(1.14, 0.06, 0.06), Color("#45494a"))
+		for picket_index in range(5):
+			var picket_x: float = 7.25 + float(picket_index) * 0.265
+			_make_visual_box("JerujiGerbangBuRatna_%s_%d" % [side, picket_index], Vector3(picket_x, 0.6, gate_z), Vector3(0.045, 0.86, 0.045), Color("#45494a"))
+		for hinge_y: float in [0.22, 0.94]:
+			_make_visual_box("EngselGerbangBuRatna_%s_%s" % [side, hinge_y], Vector3(8.28, hinge_y, gate_z), Vector3(0.1, 0.12, 0.12), Color("#a18458"))
+
+
+func _add_ratna_fence_collision(collision_name: String, pos: Vector3, size: Vector3, parent: Node3D) -> void:
+	var body := StaticBody3D.new()
+	body.name = collision_name
+	body.position = pos
+	body.collision_layer = 1
+	body.collision_mask = 1
+	var shape_node := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	shape_node.shape = shape
+	body.add_child(shape_node)
+	parent.add_child(body)
+
+
+func _build_ratna_surface_and_interior_details() -> void:
+	# Sambungan paving dan noda dinding hanya mesh visual agar collider lantai/rumah tetap seperti sebelumnya.
+	for paver_x: float in [5.75, 6.5, 7.25]:
+		_make_visual_box("SambunganPelataranBuRatna_%s" % paver_x, Vector3(paver_x, 0.034, 0.0), Vector3(0.018, 0.008, 4.62), Color("#333638"))
+	for stain_z: float in [-3.55, 3.55]:
+		_make_visual_box("NodaLembapFasadBuRatna_%s" % stain_z, Vector3(4.115, 0.63, stain_z), Vector3(0.025, 0.46, 0.5), Color("#686657"), null, "res://assets/textures/world/plaster_moss.png")
+	for stain_z: float in [-2.0, 0.0, 2.0]:
+		_make_visual_box("NodaDindingSampingBuRatna_%s" % stain_z, Vector3(-4.115, 0.58, stain_z), Vector3(0.025, 0.42, 0.62), Color("#626354"), null, "res://assets/textures/world/plaster_moss.png")
+
+	# Membuat sofa yang sudah ada lebih terbaca sebagai furnitur kain tanpa mengubah footprint-nya.
+	_make_visual_box("SandaranSofaBuRatna", Vector3(-1.8, 0.94, -0.69), Vector3(1.62, 0.72, 0.2), Color("#67584f"))
+	_make_visual_box("BantalanSandaranSofaKiriBuRatna", Vector3(-2.23, 1.0, -0.565), Vector3(0.72, 0.52, 0.08), Color("#817064"))
+	_make_visual_box("BantalanSandaranSofaKananBuRatna", Vector3(-1.37, 1.0, -0.565), Vector3(0.72, 0.52, 0.08), Color("#76665c"))
+	_make_visual_box("AntenaTVBuRatna_Kiri", Vector3(-2.72, 1.84, -3.08), Vector3(0.035, 0.34, 0.035), Color("#5f6260"))
+	_make_visual_box("AntenaTVBuRatna_Kanan", Vector3(-2.28, 1.84, -3.08), Vector3(0.035, 0.34, 0.035), Color("#5f6260"))
+	_make_visual_box("PalangAntenaTVBuRatna", Vector3(-2.5, 2.02, -3.08), Vector3(0.5, 0.035, 0.035), Color("#5f6260"))
+	for family_member: int in range(3):
+		var photo_z: float = -2.03 + float(family_member) * 0.18
+		var photo_height: float = 2.24 if family_member == 1 else 2.18
+		var head := MeshInstance3D.new()
+		head.name = "SiluetFotoKeluargaBuRatna_%d" % family_member
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.055
+		head_mesh.height = 0.11
+		head_mesh.radial_segments = 6
+		head_mesh.rings = 3
+		head.mesh = head_mesh
+		head.position = Vector3(-3.75, photo_height, photo_z)
+		head.material_override = _make_material(Color("#433b35"))
+		add_child(head)
+		_make_visual_box("BadanFotoKeluargaBuRatna_%d" % family_member, Vector3(-3.75, photo_height - 0.12, photo_z), Vector3(0.12, 0.18, 0.08), Color("#51463d"))
+
+
+func _build_ratna_alley_details() -> void:
+	# Rumah utama tetap 8,2 x 8,2 m; kontrakan tambahan mengisi gang di sisi jalan akses.
+	var unit_names: Array[String] = ["KontrakanGang03", "KontrakanGang05", "KontrakanGang06", "KontrakanGang07"]
+	var unit_numbers: Array[String] = ["03", "05", "06", "07"]
+	var unit_positions: Array[Vector3] = [
+		Vector3(12.0, 0.0, 5.9),
+		Vector3(21.0, 0.0, 5.9),
+		Vector3(16.5, 0.0, -5.9),
+		Vector3(25.5, 0.0, -5.9)
+	]
+	for unit_index in range(unit_positions.size()):
+		_build_ratna_alley_house(unit_names[unit_index], unit_numbers[unit_index], unit_positions[unit_index], unit_index)
+
+	# Permukaan jalan gang hanya menerima detail visual; jalur AksesBuRatna dan collider-nya tetap utuh.
+	var puddle_positions: Array[Vector3] = [
+		Vector3(11.4, 0.013, -0.7),
+		Vector3(17.8, 0.013, 0.9),
+		Vector3(24.2, 0.013, -0.4)
+	]
+	for puddle_index in range(puddle_positions.size()):
+		var puddle := _make_visual_box("GenanganGangBuRatna_%d" % puddle_index, puddle_positions[puddle_index], Vector3(1.15, 0.012, 0.38), Color("#4d5050"), null, "res://assets/textures/world/asphalt_wet.png")
+		puddle.rotation.y = -0.2 + float(puddle_index) * 0.18
+		var puddle_material := puddle.material_override as StandardMaterial3D
+		if puddle_material != null:
+			puddle_material.roughness = 0.26
+			puddle_material.metallic = 0.08
+
+	# Satu lampu dinding menerangi gang dengan pool cahaya kecil agar tetap terasa malam.
+	_make_visual_box("RumahLampuGangHajiSomad", Vector3(21.0, 3.15, 3.66), Vector3(0.26, 0.34, 0.18), Color("#e5bd79"))
+	var alley_light := OmniLight3D.new()
+	alley_light.name = "LampuGangHajiSomad"
+	alley_light.position = Vector3(21.0, 2.9, 2.9)
+	alley_light.light_color = Color("#d99a58")
+	alley_light.light_energy = 0.62
+	alley_light.omni_range = 7.5
+	add_child(alley_light)
+
+	# Kabel melintang dengan sedikit lendut memberi siluet gang permukiman Indonesia.
+	for cable_index in range(3):
+		var cable_x: float = 10.0 + float(cable_index) * 8.0
+		var cable_left := Vector3(cable_x, 5.55, -4.1)
+		var cable_center := Vector3(cable_x, 5.12, 0.0)
+		var cable_right := Vector3(cable_x, 5.55, 4.1)
+		_add_ratna_alley_cable("KabelGang_%dA" % cable_index, cable_left, cable_center)
+		_add_ratna_alley_cable("KabelGang_%dB" % cable_index, cable_center, cable_right)
+
+	# Jemuran kecil di sela kontrakan menambah ciri hunian tanpa menjorok ke lintasan.
+	_make_visual_box("TaliJemuranGangBuRatna", Vector3(18.7, 2.65, -3.59), Vector3(1.8, 0.025, 0.025), Color("#34383a"))
+	var laundry_colors: Array[Color] = [Color("#696354"), Color("#555a5c"), Color("#7a5142")]
+	for laundry_index in range(laundry_colors.size()):
+		var laundry_x: float = 18.1 + float(laundry_index) * 0.58
+		_make_visual_box("KainJemuranGang_%d" % laundry_index, Vector3(laundry_x, 2.28, -3.6), Vector3(0.38, 0.72, 0.035), laundry_colors[laundry_index])
+
+
+func _build_ratna_alley_house(house_name: String, house_number: String, house_position: Vector3, variation_index: int) -> void:
+	var house := Node3D.new()
+	house.name = house_name
+	house.position = house_position
+	# Semua fasad menghadap ke tengah gang, bukan ke luar kavling.
+	house.rotation.y = PI if house_position.z > 0.0 else 0.0
+	add_child(house)
+
+	var wall_colors: Array[Color] = [Color("#8d8575"), Color("#797d70"), Color("#927e69"), Color("#77736b")]
+	var wall_color: Color = wall_colors[variation_index % wall_colors.size()]
+	_make_box("MassaKontrakan", Vector3(0.0, 1.6, 0.0), Vector3(5.45, 3.2, 4.35), wall_color, true, "", "Periksa", house, "res://assets/textures/world/plaster_moss.png")
+	_make_visual_box("PlintBetonKontrakan", Vector3(0.0, 0.19, 0.0), Vector3(5.62, 0.38, 4.5), Color("#555650"), house, "res://assets/textures/world/concrete_worn.png")
+
+	# Pintu dan jendela hanya dekorasi; rumah set dressing memakai satu collision sederhana pada massa utamanya.
+	_make_visual_box("DaunPintuKontrakan", Vector3(0.0, 1.05, 2.22), Vector3(1.02, 2.08, 0.075), Color("#49372d"), house, "res://assets/textures/world/weathered_wood.png")
+	for frame_x: float in [-0.58, 0.58]:
+		_make_visual_box("KusenPintuKontrakan_%s" % frame_x, Vector3(frame_x, 1.1, 2.27), Vector3(0.12, 2.28, 0.09), Color("#302a27"), house, "res://assets/textures/world/weathered_wood.png")
+	_make_visual_box("LisAtasPintuKontrakan", Vector3(0.0, 2.23, 2.27), Vector3(1.28, 0.14, 0.09), Color("#302a27"), house, "res://assets/textures/world/weathered_wood.png")
+	_make_visual_box("GagangPintuKontrakan", Vector3(0.34, 1.02, 2.28), Vector3(0.055, 0.14, 0.04), Color("#b28b4e"), house)
+	for window_index in range(2):
+		var window_x: float = -1.72 + float(window_index) * 3.44
+		var glass_material := _make_material(Color("#332c29") if variation_index % 2 == 0 else Color("#171e22"))
+		if variation_index % 2 == 0:
+			glass_material.emission_enabled = true
+			glass_material.emission = Color("#7d5436")
+			glass_material.emission_energy_multiplier = 0.22
+		var glass := MeshInstance3D.new()
+		glass.name = "KacaKontrakan_%d" % window_index
+		var glass_mesh := BoxMesh.new()
+		glass_mesh.size = Vector3(1.05, 1.05, 0.035)
+		glass.mesh = glass_mesh
+		glass.position = Vector3(window_x, 1.85, 2.205)
+		glass.material_override = glass_material
+		house.add_child(glass)
+		for frame_side: float in [-1.0, 1.0]:
+			_make_visual_box("KusenJendelaKontrakan_%d_%s" % [window_index, frame_side], Vector3(window_x + frame_side * 0.58, 1.85, 2.24), Vector3(0.09, 1.28, 0.08), Color("#40352e"), house)
+		_make_visual_box("AmbangJendelaKontrakan_%d" % window_index, Vector3(window_x, 1.2, 2.24), Vector3(1.28, 0.12, 0.08), Color("#514237"), house)
+		for grille_offset: float in [-0.24, 0.24]:
+			_make_visual_box("JerujiJendelaKontrakan_%d_%s" % [window_index, grille_offset], Vector3(window_x + grille_offset, 1.85, 2.27), Vector3(0.035, 0.98, 0.045), Color("#3f4140"), house)
+		_make_visual_box("PalangJendelaKontrakan_%d" % window_index, Vector3(window_x, 1.85, 2.27), Vector3(0.045, 0.035, 0.045), Color("#3f4140"), house)
+
+	var number_plaque := _make_visual_box("PapanNomorKontrakan", Vector3(0.0, 2.62, 2.23), Vector3(0.9, 0.28, 0.05), Color("#383b39"), house)
+	var number_material := number_plaque.material_override as StandardMaterial3D
+	if number_material != null:
+		number_material.emission_enabled = true
+		number_material.emission = Color("#8d7250")
+		number_material.emission_energy_multiplier = 0.12
+	_make_fixed_label("TulisanNomorKontrakan", "KONTRAKAN NO. %s" % house_number, Vector3(0.0, 2.63, 2.265), Color("#cbb99a"), 0.0032, 16, house)
+
+	var roof_angle: float = deg_to_rad(22.0)
+	var roof_front := _make_visual_box("AtapGentengDepan", Vector3(0.0, 3.66, 1.0), Vector3(5.8, 0.18, 2.9), Color("#704439"), house, "res://assets/textures/world/terracotta_roof.png")
+	roof_front.rotation.x = roof_angle
+	var roof_back := _make_visual_box("AtapGentengBelakang", Vector3(0.0, 3.66, -1.0), Vector3(5.8, 0.18, 2.9), Color("#684137"), house, "res://assets/textures/world/terracotta_roof.png")
+	roof_back.rotation.x = -roof_angle
+	_make_visual_box("NokGentengKontrakan", Vector3(0.0, 4.18, 0.0), Vector3(5.95, 0.18, 0.2), Color("#49332d"), house, "res://assets/textures/world/weathered_wood.png")
+	for eave_side: float in [-1.0, 1.0]:
+		_make_visual_box("LisAtapKontrakan_%s" % eave_side, Vector3(0.0, 3.13, eave_side * 2.25), Vector3(5.82, 0.16, 0.14), Color("#463832"), house)
+	for course_index in range(5):
+		var front_z: float = 0.12 + float(course_index) * 0.43
+		var front_y: float = 3.66 - tan(roof_angle) * (front_z - 1.0) + 0.1
+		var front_course := _make_visual_box("GarisGentengDepan_%d" % course_index, Vector3(0.0, front_y, front_z), Vector3(5.62, 0.035, 0.045), Color("#86503e"), house)
+		front_course.rotation.x = roof_angle
+		var back_z: float = -0.12 - float(course_index) * 0.43
+		var back_y: float = 3.66 + tan(roof_angle) * (back_z + 1.0) + 0.1
+		var back_course := _make_visual_box("GarisGentengBelakang_%d" % course_index, Vector3(0.0, back_y, back_z), Vector3(5.62, 0.035, 0.045), Color("#80503f"), house)
+		back_course.rotation.x = -roof_angle
+
+
+func _add_ratna_alley_cable(cable_name: String, start: Vector3, finish: Vector3) -> void:
+	var cable := MeshInstance3D.new()
+	cable.name = cable_name
+	var cable_mesh := BoxMesh.new()
+	cable_mesh.size = Vector3(0.022, 0.022, start.distance_to(finish))
+	cable.mesh = cable_mesh
+	cable.position = (start + finish) * 0.5
+	cable.basis = Basis.looking_at((finish - start).normalized(), Vector3.UP)
+	cable.material_override = _make_material(Color("#25282b"))
+	add_child(cable)
 
 
 

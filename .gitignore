@@ -12,3 +12,7 @@
 /release/
 *.log
 *.zip
+
+# Operating system files.
+.DS_Store
+Thumbs.db
