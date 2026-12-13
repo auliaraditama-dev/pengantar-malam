@@ -115,6 +115,8 @@ Runner menggunakan GDScript bawaan Godot tanpa framework eksternal. Periksa impo
 
 Profil baseline pembangunan lingkungan headless bisa diulang dengan `godot --headless --path . --scene res://tools/profile_neighborhood.tscn`. Probe mencatat waktu instansiasi/build, statistik frame headless, jumlah node, body, collision shape, mesh, dan body statis yang tidak memiliki collider. Hasil refactor P2 tercatat di `docs/P2.1-neighborhood-refinement.md`, `docs/P2.2-main-menu-refinement.md`, `docs/P2.3-ghost-ai-refinement.md`, `docs/P2.4-collision-performance.md`, dan `docs/P2.5-regression-results.md`.
 
+Preset Windows x86_64 tersedia di `export_presets.cfg`. Untuk membangun dan menjalankan smoke test executable dari direktori terisolasi, gunakan `tools/export_windows.ps1`; prosedur serta cakupan uji dijelaskan di [docs/P3.2-windows-export.md](docs/P3.2-windows-export.md). Hasil export tersimpan pada `build/windows/` dan tidak masuk Git.
+
 
 ## Pembaruan aset lingkungan dan audio
 
