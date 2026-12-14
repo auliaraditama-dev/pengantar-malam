@@ -1,9 +1,15 @@
 extends "res://scripts/systems/GreyboxLevelBuilder.gd"
 
+const BU_RATNA_HOUSE_SETBACK := Vector3(-4.5, 0.0, 0.0)
+
 func _build_act() -> void:
 	_build_bu_ratna_zone()
 
 func _build_bu_ratna_zone() -> void:
+	# Catat awal objek rumah utama agar hanya rumah dan compound yang digeser.
+	# Hierarki node existing sengaja dipertahankan supaya NodePath dan integrasi gameplay tidak berubah.
+	var first_house_child_index: int = get_child_count()
+
 	# Rumah hadap ke arah jalan; akses terbuka dari jalan utama tanpa koridor maze.
 	_make_box("LantaiRumahBuRatna", Vector3(0.0, -0.06, 0.0), Vector3(8.2, 0.18, 8.2), Color("#4a413c"), true)
 	_make_box("DindingBaratBuRatna", Vector3(-4.0, 1.75, 0.0), Vector3(0.2, 3.5, 8.2), Color("#b8aa91"), true, "", "Periksa", null, "res://assets/textures/world/plaster_moss.png")
@@ -183,8 +189,37 @@ func _build_bu_ratna_zone() -> void:
 	_make_visual_box("PiringJamBuRatna", Vector3(-3.79, 2.65, 1.65), Vector3(0.02, 0.42, 0.42), Color("#d6c7a7"))
 	_make_visual_box("SepatuTerasKiriBuRatna", Vector3(2.0, 0.11, 3.2), Vector3(0.28, 0.1, 0.42), Color("#24282a"))
 	_make_visual_box("SepatuTerasKananBuRatna", Vector3(2.4, 0.11, 3.2), Vector3(0.28, 0.1, 0.42), Color("#302a27"))
+	# Household utility details add lived-in character without changing the house footprint or doorway.
+	_make_visual_box("MeteranListrikBuRatna", Vector3(-4.16, 1.28, -2.9), Vector3(0.075, 0.5, 0.34), Color("#555b58"), null, "res://assets/textures/world/concrete_worn.png")
+	_make_visual_box("PanelMeteranListrikBuRatna", Vector3(-4.205, 1.3, -2.9), Vector3(0.025, 0.36, 0.24), Color("#252b2c"))
+	_make_visual_box("PipaListrikVertikalBuRatna", Vector3(-4.17, 2.05, -2.9), Vector3(0.045, 1.05, 0.045), Color("#353b3a"))
+	_make_visual_box("PipaListrikHorizontalBuRatna", Vector3(-4.17, 2.55, -2.9), Vector3(0.045, 0.045, 0.48), Color("#353b3a"))
+	_make_visual_box("TatakanGelasMejaBuRatna", Vector3(-0.9, 0.57, 0.81), Vector3(0.48, 0.025, 0.26), Color("#9b8668"))
+	_make_visual_box("TekoTehBuRatna", Vector3(-0.99, 0.69, 0.81), Vector3(0.18, 0.22, 0.18), Color("#776b5c"))
+	_make_visual_box("GagangTekoTehBuRatna", Vector3(-0.86, 0.7, 0.81), Vector3(0.035, 0.12, 0.12), Color("#574c40"))
+	for cup_index in range(2):
+		var cup_z: float = 0.76 + float(cup_index) * 0.1
+		_make_visual_box("GelasTehBuRatna_%d" % cup_index, Vector3(-0.72, 0.65, cup_z), Vector3(0.08, 0.12, 0.08), Color("#b8a88a"))
+
 	_build_ratna_compound_fence()
 	_build_ratna_surface_and_interior_details()
+
+	# Geser semua node 3D tingkat atas yang dibuat untuk rumah utama dan compound.
+	# Anak bersarang (pintu pada pivot, dekorasi pada NPC, dan collider pagar) ikut bergerak bersama.
+	# Nama dan NodePath lama tetap utuh karena tidak ada reparenting.
+	var generated_children: Array[Node] = get_children()
+	for child_index in range(first_house_child_index, generated_children.size()):
+		var house_piece := generated_children[child_index] as Node3D
+		if house_piece == null:
+			continue
+		# Papan Gang tetap menjadi penanda di mulut akses, bukan ikut masuk ke halaman rumah.
+		if house_piece.name == "PapanGangHajiSomad" or house_piece.name == "TulisanPapanGangHajiSomad":
+			continue
+		if house_piece.name.begins_with("TiangPapanGangHajiSomad_") or house_piece.name.begins_with("TapakPapanGangHajiSomad_"):
+			continue
+		house_piece.position += BU_RATNA_HOUSE_SETBACK
+
+	# Rumah-rumah kontrakan dan properti gang dibangun setelah offset diterapkan, sehingga tetap di tempat.
 	_build_ratna_alley_details()
 
 
@@ -300,6 +335,26 @@ func _build_ratna_alley_details() -> void:
 			puddle_material.roughness = 0.26
 			puddle_material.metallic = 0.08
 
+	# Thin paving joints and edge drains make the access read as a maintained residential gang.
+	for seam_index in range(8):
+		var seam_x: float = 9.0 + float(seam_index) * 1.9
+		_make_visual_box("NatPavingGangBuRatna_%02d" % seam_index, Vector3(seam_x, 0.018, 0.0), Vector3(0.025, 0.012, 6.5), Color("#323638"))
+	# Drains are segmented between porch/step footprints rather than running through resident entrances.
+	var drain_sections: Array[Vector3] = [
+		Vector3(12.5, 4.0, 1.0),
+		Vector3(22.5, 4.0, 1.0),
+		Vector3(15.0, 3.0, -1.0),
+		Vector3(24.0, 2.0, -1.0)
+	]
+	for drain_index in range(drain_sections.size()):
+		var section: Vector3 = drain_sections[drain_index]
+		var drain_z: float = section.z * 3.23
+		_make_visual_box("SaluranTepiGangBuRatna_%d" % (drain_index + 1), Vector3(section.x, 0.02, drain_z), Vector3(section.y, 0.025, 0.16), Color("#343a3a"), null, "res://assets/textures/world/concrete_worn.png")
+		var grate_count: int = maxi(1, int(floor(section.y / 1.05)))
+		for grate_index in range(grate_count):
+			var grate_x: float = section.x - section.y * 0.5 + 0.52 + float(grate_index) * 1.05
+			_make_visual_box("KisiSaluranGangBuRatna_%d_%d" % [drain_index + 1, grate_index], Vector3(grate_x, 0.038, drain_z), Vector3(0.62, 0.018, 0.12), Color("#202729"))
+
 	# Satu lampu dinding menerangi gang dengan pool cahaya kecil agar tetap terasa malam.
 	_make_visual_box("RumahLampuGangHajiSomad", Vector3(21.0, 3.15, 3.66), Vector3(0.26, 0.34, 0.18), Color("#e5bd79"))
 	var alley_light := OmniLight3D.new()
@@ -377,9 +432,11 @@ func _build_ratna_alley_house(house_name: String, house_number: String, house_po
 	_make_fixed_label("TulisanNomorKontrakan", "KONTRAKAN NO. %s" % house_number, Vector3(0.0, 2.63, 2.265), Color("#cbb99a"), 0.0032, 16, house)
 
 	var roof_angle: float = deg_to_rad(22.0)
-	var roof_front := _make_visual_box("AtapGentengDepan", Vector3(0.0, 3.66, 1.0), Vector3(5.8, 0.18, 2.9), Color("#704439"), house, "res://assets/textures/world/terracotta_roof.png")
+	var roof_colors: Array[Color] = [Color("#704439"), Color("#57443e"), Color("#805043"), Color("#654238")]
+	var roof_color: Color = roof_colors[variation_index % roof_colors.size()]
+	var roof_front := _make_visual_box("AtapGentengDepan", Vector3(0.0, 3.66, 1.0), Vector3(5.8, 0.18, 2.9), roof_color, house, "res://assets/textures/world/terracotta_roof.png")
 	roof_front.rotation.x = roof_angle
-	var roof_back := _make_visual_box("AtapGentengBelakang", Vector3(0.0, 3.66, -1.0), Vector3(5.8, 0.18, 2.9), Color("#684137"), house, "res://assets/textures/world/terracotta_roof.png")
+	var roof_back := _make_visual_box("AtapGentengBelakang", Vector3(0.0, 3.66, -1.0), Vector3(5.8, 0.18, 2.9), roof_color.darkened(0.08), house, "res://assets/textures/world/terracotta_roof.png")
 	roof_back.rotation.x = -roof_angle
 	_make_visual_box("NokGentengKontrakan", Vector3(0.0, 4.18, 0.0), Vector3(5.95, 0.18, 0.2), Color("#49332d"), house, "res://assets/textures/world/weathered_wood.png")
 	for eave_side: float in [-1.0, 1.0]:
@@ -393,6 +450,78 @@ func _build_ratna_alley_house(house_name: String, house_number: String, house_po
 		var back_y: float = 3.66 + tan(roof_angle) * (back_z + 1.0) + 0.1
 		var back_course := _make_visual_box("GarisGentengBelakang_%d" % course_index, Vector3(0.0, back_y, back_z), Vector3(5.62, 0.035, 0.045), Color("#80503f"), house)
 		back_course.rotation.x = -roof_angle
+
+	_build_ratna_alley_house_details(house, variation_index)
+
+
+func _build_ratna_alley_house_details(house: Node3D, variation_index: int) -> void:
+	# Compact porch detailing is mirrored automatically by the house's existing Y rotation.
+	_make_visual_box("KanopiTerasKontrakan", Vector3(0.0, 3.03, 2.61), Vector3(2.35, 0.13, 0.86), Color("#554238"), house, "res://assets/textures/world/weathered_wood.png")
+	for bracket_side: float in [-1.0, 1.0]:
+		var bracket := _make_visual_box("SikuKanopiKontrakan_%s" % int(bracket_side), Vector3(bracket_side * 0.91, 2.82, 2.34), Vector3(0.09, 0.42, 0.09), Color("#49372e"), house)
+		bracket.rotation.x = deg_to_rad(-24.0)
+	_make_visual_box("TanggaTerasKontrakan", Vector3(0.0, 0.08, 2.48), Vector3(1.62, 0.16, 0.48), Color("#62615a"), house, "res://assets/textures/world/concrete_worn.png")
+	_make_visual_box("KesetTerasKontrakan", Vector3(0.0, 0.025, 2.82), Vector3(0.82, 0.035, 0.34), Color("#3b403d"), house)
+
+	# Small planters sit to the sides of the door and leave the center approach clear.
+	for plant_side: float in [-1.0, 1.0]:
+		var pot_x: float = plant_side * 1.58
+		_make_visual_box("PotTanamanKontrakan_%s" % int(plant_side), Vector3(pot_x, 0.24, 2.53), Vector3(0.42, 0.48, 0.42), Color("#765545"), house)
+		var foliage := MeshInstance3D.new()
+		foliage.name = "DaunPotKontrakan_%s" % int(plant_side)
+		var foliage_mesh := SphereMesh.new()
+		foliage_mesh.radius = 0.31
+		foliage_mesh.height = 0.48
+		foliage_mesh.radial_segments = 6
+		foliage_mesh.rings = 4
+		foliage.mesh = foliage_mesh
+		foliage.position = Vector3(pot_x, 0.64, 2.53)
+		foliage.material_override = _make_material(Color("#304b37") if variation_index % 2 == 0 else Color("#3b5038"))
+		house.add_child(foliage)
+
+	# Curtain panels sit behind the glass; they do not cover the existing window grilles.
+	for window_index in range(2):
+		var window_x: float = -1.72 + float(window_index) * 3.44
+		for curtain_side: float in [-1.0, 1.0]:
+			_make_visual_box("TiraiKontrakan_%d_%s" % [window_index, int(curtain_side)], Vector3(window_x + curtain_side * 0.31, 1.83, 2.235), Vector3(0.34, 0.88, 0.025), Color("#665548") if variation_index % 2 == 0 else Color("#4c4f4b"), house)
+		_make_visual_box("RelTiraiKontrakan_%d" % window_index, Vector3(window_x, 2.36, 2.235), Vector3(1.08, 0.035, 0.035), Color("#4a4038"), house)
+
+	# A compact wall lantern and restrained point lights create deliberately varied occupancy.
+	var lantern := _make_visual_box("LampuTerasKontrakan", Vector3(1.03, 2.68, 2.29), Vector3(0.22, 0.28, 0.14), Color("#c39a60"), house)
+	var lantern_material := lantern.material_override as StandardMaterial3D
+	if lantern_material != null and variation_index in [0, 3]:
+		lantern_material.emission_enabled = true
+		lantern_material.emission = Color("#ffbd72")
+		lantern_material.emission_energy_multiplier = 0.65
+	if variation_index in [0, 3]:
+		var porch_light := OmniLight3D.new()
+		porch_light.name = "CahayaTerasKontrakan"
+		porch_light.position = Vector3(1.03, 2.58, 2.52)
+		porch_light.light_color = Color("#eab77b")
+		porch_light.light_energy = 0.28 if variation_index == 0 else 0.2
+		porch_light.omni_range = 4.0
+		porch_light.shadow_enabled = false
+		house.add_child(porch_light)
+
+	# Electrical meter, conduit and side-mounted AC unit add believable residential services.
+	_make_visual_box("MeteranKontrakan", Vector3(-2.79, 1.42, 1.25), Vector3(0.12, 0.42, 0.34), Color("#515754"), house)
+	_make_visual_box("PanelMeteranKontrakan", Vector3(-2.86, 1.43, 1.25), Vector3(0.035, 0.28, 0.23), Color("#282e2f"), house)
+	_make_visual_box("PipaListrikKontrakan", Vector3(-2.79, 1.91, 1.25), Vector3(0.045, 0.62, 0.045), Color("#3b4140"), house)
+	var ac_side: float = 1.0 if variation_index % 2 == 0 else -1.0
+	_make_visual_box("UnitACKontrakan", Vector3(ac_side * 2.79, 2.0, -0.72), Vector3(0.52, 0.55, 0.78), Color("#777b76"), house, "res://assets/textures/world/concrete_worn.png")
+	_make_visual_box("KisiACKontrakan", Vector3(ac_side * 3.055, 2.0, -0.72), Vector3(0.035, 0.34, 0.52), Color("#3e4543"), house)
+	for ac_slit in range(4):
+		var slit_y: float = 1.86 + float(ac_slit) * 0.09
+		_make_visual_box("BilahACKontrakan_%d" % ac_slit, Vector3(ac_side * 3.08, slit_y, -0.72), Vector3(0.018, 0.025, 0.44), Color("#92948d"), house)
+
+	# Damp marks stay on the outer facade corners, clear of the door and both window openings.
+	var stain_positions: Array[Vector2] = [Vector2(-2.5, 0.62), Vector2(2.5, 0.86)]
+	for stain_index in range(stain_positions.size()):
+		var stain_position: Vector2 = stain_positions[stain_index]
+		_make_visual_box("NodaLembapKontrakan_%d" % stain_index, Vector3(stain_position.x, stain_position.y, 2.205), Vector3(0.26, 0.42, 0.018), Color("#62665a"), house, "res://assets/textures/world/plaster_moss.png")
+	for gutter_side: float in [-1.0, 1.0]:
+		_make_visual_box("TalangKontrakan_%s" % int(gutter_side), Vector3(0.0, 3.19, gutter_side * 2.43), Vector3(5.88, 0.085, 0.09), Color("#454947"), house)
+		_make_visual_box("PipaTalangKontrakan_%s" % int(gutter_side), Vector3(gutter_side * 2.72, 1.82, gutter_side * 2.34), Vector3(0.085, 2.72, 0.085), Color("#454947"), house)
 
 
 func _add_ratna_alley_cable(cable_name: String, start: Vector3, finish: Vector3) -> void:

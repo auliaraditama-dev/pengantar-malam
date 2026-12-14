@@ -52,7 +52,7 @@ func _build_warehouse() -> void:
 			_make_visual_box("LisJendelaGudang_%s_%s" % [int(side), window_frame_z], Vector3(side * 3.29, 2.3, window_frame_z), Vector3(0.07, 2.42, 0.07), Color("#806d54"))
 		_make_visual_box("KaitJendelaGudang_%s" % int(side), Vector3(side * 3.30, 2.3, 1.08), Vector3(0.06, 0.22, 0.09), Color("#c19a58"))
 
-	_make_box("PlafonGudang", Vector3(0, 4.58, 0), Vector3(6.4, 0.16, 8.4), Color("#29282d"), false, "", "Periksa", null, "res://assets/textures/world/corrugated_rust.png")
+	_make_visual_box("PlafonGudang", Vector3(0, 4.58, 0), Vector3(6.4, 0.16, 8.4), Color("#29282d"), null, "res://assets/textures/world/corrugated_rust.png")
 	_build_warehouse_storage()
 	_build_warehouse_shell_details()
 	_build_warehouse_structure_details()
@@ -116,11 +116,11 @@ func _build_warehouse() -> void:
 	var z_scare := 2.0 if prolog_mode else -2.8
 	warehouse_scare_zone = _make_zone("TriggerJumpscare1", Vector3(0, 1, z_scare), Vector3(2.6, 2.5, 0.7), Callable(level_owner, "_on_warehouse_scare"))
 	warehouse_scare_zone.monitoring = false
-	_make_box("PapanNamaGudang", Vector3(0, 3.25, 3.61), Vector3(2.55, 0.5, 0.09), Color("#17191e"), false)
+	_make_visual_box("PapanNamaGudang", Vector3(0, 3.25, 3.61), Vector3(2.55, 0.5, 0.09), Color("#17191e"))
 	for bracket_x: float in [-0.72, 0.72]:
 		_make_visual_box("BraketPapanNamaGudang_%s" % bracket_x, Vector3(bracket_x, 3.25, 3.82), Vector3(0.12, 0.12, 0.38), Color("#786344"))
 	_make_fixed_label("TulisanPapanGudang", "GUDANG EKSPEDISI", Vector3(0, 3.25, 3.67), Color("#d8d2c5"), 0.005, 28)
-	_make_box("PapanNamaRuangResepsionis", Vector3(2.1, 2.45, 3.93), Vector3(1.8, 0.4, 0.09), Color("#17191e"), false)
+	_make_visual_box("PapanNamaRuangResepsionis", Vector3(2.1, 2.45, 3.93), Vector3(1.8, 0.4, 0.09), Color("#17191e"))
 	for plaque_x: float in [1.42, 2.78]:
 		_make_visual_box("BraketPapanResepsionis_%s" % plaque_x, Vector3(plaque_x, 2.45, 3.97), Vector3(0.08, 0.3, 0.08), Color("#786344"))
 	var reception_sign := _make_fixed_label("TulisanPapanResepsionis", "RESEPSIONIS", Vector3(2.1, 2.45, 3.87), Color("#dfcfaa"), 0.0045, 28)

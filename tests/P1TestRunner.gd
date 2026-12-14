@@ -52,6 +52,7 @@ func _run_suite() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_check_warehouse_environment(world.get_node_or_null("Zona1_GudangEkspedisi") as Node3D)
+	_check_ratna_environment(world.get_node_or_null("Zona2_GangKontrakan") as Node3D, world)
 	_check_neighborhood_build_snapshot(world.get_node("LingkunganJalan"))
 	_check(world.get_node_or_null("Player") is CharacterBody3D, "PrologWorld player reference resolves")
 	_check(world.get_node_or_null("MotorHonda") is CharacterBody3D, "PrologWorld motorcycle reference resolves")
@@ -107,9 +108,102 @@ func _check_warehouse_environment(warehouse_level: Node3D) -> void:
 	for decorative_root_name: String in ["PaletKayuDekoratif", "TroliBesiDekoratif", "KursiPekerjaResepsionis"]:
 		var decorative_root := builder.get_node_or_null(decorative_root_name)
 		_check(decorative_root != null and not _contains_collision_object(decorative_root), "%s remains visual-only" % decorative_root_name)
+	for visual_only_name: String in ["PlafonGudang", "PapanNamaGudang", "PapanNamaRuangResepsionis"]:
+		var visual_only_node := builder.get_node_or_null(visual_only_name)
+		_check(visual_only_node is MeshInstance3D, "%s is a direct visual mesh without a physics wrapper" % visual_only_name)
+		if visual_only_node != null:
+			_check(not _contains_collision_object(visual_only_node), "%s remains free of collision objects" % visual_only_name)
 	_check(builder.get_node_or_null("SorotNeonRakGudang") is SpotLight3D, "Warehouse rack accent light is present")
 	_check(_has_direct_child_with_prefix(builder, "BalokMelintangAtapGudang_", "MeshInstance3D"), "Warehouse steel roof cross-beam is present")
 	_check(_has_direct_child_with_prefix(builder, "BatasZonaKerjaGudang_", "MeshInstance3D"), "Warehouse sorting zone remains a visual-only floor marking")
+
+
+func _check_ratna_environment(ratna_zone: Node3D, world: Node3D) -> void:
+	_check(ratna_zone != null, "Bu Ratna mission zone resolves")
+	if ratna_zone == null:
+		return
+	var builder := ratna_zone.get_node_or_null("LevelEnvironmentBuilder") as GreyboxLevelBuilder
+	_check(builder != null and builder.act_id == 2, "Bu Ratna environment builder resolves for act 2")
+	if builder == null:
+		return
+
+	var floor_body := builder.get_node_or_null("LantaiRumahBuRatna") as StaticBody3D
+	_check(floor_body != null and floor_body.position.is_equal_approx(Vector3(-4.5, -0.06, 0.0)), "Bu Ratna house floor is set back 4.5 m without changing its footprint")
+	_check(builder.get_node_or_null("KontrakanGang03") != null and builder.get_node_or_null("KontrakanGang06") != null, "Neighboring Gang Haji Somad houses remain available at their original placements")
+	_check(floor_body != null and _has_active_collision_shape(floor_body), "Bu Ratna house floor keeps its original gameplay collision")
+	var floor_visual: MeshInstance3D = null
+	if floor_body != null:
+		floor_visual = floor_body.get_node_or_null("Visual") as MeshInstance3D
+	var floor_mesh: BoxMesh = null
+	if floor_visual != null:
+		floor_mesh = floor_visual.mesh as BoxMesh
+	_check(floor_mesh != null and floor_mesh.size.is_equal_approx(Vector3(8.2, 0.18, 8.2)), "Bu Ratna house footprint remains 8.2 by 8.2 meters")
+
+	var door_pivot := builder.get_node_or_null("PintuPivotBuRatna") as Node3D
+	var door := builder.get_node_or_null("PintuPivotBuRatna/PintuBuRatna") as StaticBody3D
+	_check(door_pivot != null and door_pivot.position.is_equal_approx(Vector3(-0.42, 0.0, -0.7)), "Bu Ratna delivery-door pivot moves with the set-back house")
+	_check(door != null and door.get_script() != null and door.get("target_name") == "Bu Ratna", "Bu Ratna delivery door keeps its script and recipient")
+	_check(door != null and _has_active_collision_shape(door), "Bu Ratna delivery door keeps its active collider")
+
+	var npc := builder.get_node_or_null("NPC_BuRatna") as Node3D
+	_check(npc != null and npc.is_in_group("npc_bu_ratna"), "Bu Ratna NPC remains registered in the delivery-door lookup group")
+	if npc != null:
+		_check(npc.position.is_equal_approx(Vector3(-2.25, 0.0, -0.55)), "Bu Ratna NPC moves with the house while retaining her living-room offset")
+	_check(builder.get_node_or_null("PapanNamaBuRatna") is MeshInstance3D, "Bu Ratna house identity plaque remains visible geometry")
+	_check(builder.get_node_or_null("TulisanPapanBuRatna") is Label3D, "Bu Ratna house number and name remain readable labels")
+	_check(builder.get_node_or_null("LampuTerasBuRatna") is OmniLight3D, "Bu Ratna warm porch light remains available")
+	var gang_sign := builder.get_node_or_null("PapanGangHajiSomad") as MeshInstance3D
+	_check(gang_sign != null and gang_sign.position.is_equal_approx(Vector3(5.48, 2.3, 3.5)), "Gang Haji Somad entrance sign stays at the alley mouth")
+
+	var fence_root := builder.get_node_or_null("CollisionPagarBuRatna") as Node3D
+	_check(fence_root != null and fence_root.get_child_count() == 4, "Bu Ratna compound fence preserves its four intended solid fence runs")
+	if fence_root != null:
+		for fence_body in fence_root.get_children():
+			var fence_body_name := fence_body.name
+			var fence_static_body := fence_body as StaticBody3D
+			_check(fence_static_body != null and _has_active_collision_shape(fence_static_body), "Bu Ratna fence segment keeps a valid collider: %s" % fence_body_name)
+
+	var neighborhood := world.get_node_or_null("LingkunganJalan") as Node3D
+	var access: StaticBody3D = null
+	if neighborhood != null:
+		access = neighborhood.get_node_or_null("AksesBuRatna") as StaticBody3D
+	_check(access != null and _has_active_collision_shape(access), "AksesBuRatna retains its continuous physical access surface")
+	if access != null:
+		_check(access.position.is_equal_approx(Vector3(-16.115, -0.08, -180.0)), "AksesBuRatna shifts toward the set-back house while preserving its road-side endpoint")
+		var access_shape := access.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		var access_box := access_shape.shape as BoxShape3D if access_shape != null else null
+		_check(access_box != null and access_box.size.is_equal_approx(Vector3(24.77, 0.16, 7.0)), "AksesBuRatna extends continuously to the new porch position")
+
+	var alley_house_names: Array[String] = ["KontrakanGang03", "KontrakanGang05", "KontrakanGang06", "KontrakanGang07"]
+	var alley_positions: Array[Vector3] = [Vector3(8.5, 0.0, 5.9), Vector3(17.5, 0.0, 5.9), Vector3(10.5, 0.0, -5.9), Vector3(19.5, 0.0, -5.9)]
+	for index in range(alley_house_names.size()):
+		var house := builder.get_node_or_null(alley_house_names[index]) as Node3D
+		_check(house != null, "%s remains part of Gang Haji Somad" % alley_house_names[index])
+		if house == null:
+			continue
+		_check(house.position.is_equal_approx(alley_positions[index]), "%s keeps its original gang placement" % alley_house_names[index])
+		var mass := house.get_node_or_null("MassaKontrakan") as StaticBody3D
+		_check(mass != null and _has_active_collision_shape(mass), "%s keeps its single intended house-shell collider" % alley_house_names[index])
+		for visual_name in ["KanopiTerasKontrakan", "TanggaTerasKontrakan", "UnitACKontrakan", "PotTanamanKontrakan_1"]:
+			var visual := house.get_node_or_null(visual_name)
+			_check(visual is MeshInstance3D and not _contains_collision_object(visual), "%s/%s is decorative and collision-free" % [alley_house_names[index], visual_name])
+		var left_damp_stain := house.get_node_or_null("NodaLembapKontrakan_0") as MeshInstance3D
+		var right_damp_stain := house.get_node_or_null("NodaLembapKontrakan_1") as MeshInstance3D
+		_check(left_damp_stain != null and left_damp_stain.position.x < -2.3 and not _contains_collision_object(left_damp_stain), "%s keeps left damp detailing clear of the door/window and visual-only" % alley_house_names[index])
+		_check(right_damp_stain != null and right_damp_stain.position.x > 2.3 and not _contains_collision_object(right_damp_stain), "%s keeps right damp detailing clear of the door/window and visual-only" % alley_house_names[index])
+		_check(house.get_node_or_null("TulisanNomorKontrakan") is Label3D, "%s retains its house-number label" % alley_house_names[index])
+
+	var lit_house := builder.get_node_or_null("KontrakanGang03/CahayaTerasKontrakan") as OmniLight3D
+	var dark_house := builder.get_node_or_null("KontrakanGang05/CahayaTerasKontrakan")
+	_check(lit_house != null and lit_house.light_energy > 0.0 and not lit_house.shadow_enabled, "Gang Haji Somad uses a restrained warm porch light without added shadow cost")
+	_check(dark_house == null, "Residential lighting variation keeps at least one neighboring porch dark")
+	_check(builder.get_node_or_null("LampuGangHajiSomad") is OmniLight3D, "Gang Haji Somad keeps its shared alley light")
+	_check(builder.get_node_or_null("KabelGang_0A") is MeshInstance3D and builder.get_node_or_null("KabelGang_0B") is MeshInstance3D, "Gang Haji Somad overhead cable segments remain visual-only")
+	_check(builder.get_node_or_null("TaliJemuranGangBuRatna") is MeshInstance3D, "Gang Haji Somad clothesline remains visual-only")
+
+	for decorative_name in ["MeteranListrikBuRatna", "PanelMeteranListrikBuRatna", "TekoTehBuRatna", "TatakanGelasMejaBuRatna", "SaluranTepiGangBuRatna_1", "NatPavingGangBuRatna_00"]:
+		var decoration := builder.get_node_or_null(decorative_name)
+		_check(decoration is MeshInstance3D and not _contains_collision_object(decoration), "%s is a visual-only environment detail" % decorative_name)
 
 
 func _has_active_collision_shape(body: CollisionObject3D) -> bool:

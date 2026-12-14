@@ -83,8 +83,9 @@ func _bangun_jalanan_dan_lingkungan() -> void:
 	_buat_balok("DrivewayGudang", Vector3(1.4, -0.08, 4.0), Vector3(4.4, 0.16, 8.0), Color("#343238"), true, null, "res://assets/textures/world/concrete_worn.png")
 	# Teras mulai tepat di ujung driveway dan bersambung dengan lantai gudang pada Z=8.
 	_buat_balok("TerasGudang", Vector3(6.75, -0.08, 11.5), Vector3(13.5, 0.16, 7.0), Color("#343238"), true, null, "res://assets/textures/world/stone_pavers.png")
-	# Jalur dari teras Bu Ratna ke bibir jalan; tidak lagi tertanam di rumah atau menutupi setengah lajur.
-	_buat_balok("AksesBuRatna", Vector3(-13.865, -0.08, -180.0), Vector3(20.27, 0.16, 7.0), Color("#343238"), true, null, "res://assets/textures/world/stone_pavers.png")
+	# Rumah Bu Ratna dimundurkan 4,5 m; perpanjang akses ke belakang tanpa mengubah ujung yang bertemu trotoar/jalan.
+	# Rentang X akses: -28,5 m (teras baru) sampai -3,73 m (bibir jalan existing).
+	_buat_balok("AksesBuRatna", Vector3(-16.115, -0.08, -180.0), Vector3(24.77, 0.16, 7.0), Color("#343238"), true, null, "res://assets/textures/world/stone_pavers.png")
 	# Sambungan selebar celah antara aspal utama dan permukaan JalanDesa (X=4..16).
 	_buat_balok("AksesPosRonda", Vector3(3.875, -0.08, -340.0), Vector3(0.25, 0.16, 10.0), Color("#343238"), true, null, "res://assets/textures/world/concrete_worn.png")
 	# Apron Rumah Tua mengikuti lebar driveway gerbang dan hanya melintasi bahu/trotoar kanan.

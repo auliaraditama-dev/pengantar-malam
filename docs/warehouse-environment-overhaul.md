@@ -39,3 +39,22 @@
 - Suite P1 penuh: **115 PASS, 8 FAIL, 0 NOT TESTED**. Delapan kegagalan adalah snapshot jumlah node/body/mesh/light/label `NeighborhoodBuilder` yang sudah gagal pada baseline sebelum pass gudang ini. Tidak ada kegagalan dari assertion warehouse.
 - Pemeriksaan ruang visual, pengambilan paket melalui raycast saat bermain, pemicu jumpscare, membuka pintu, kamera dekat rak, dan clearance motor masih memerlukan playthrough manual. Pemeriksaan headless tidak membuktikan hal-hal tersebut secara visual/fisik.
 - Dampak performa belum diprofilkan; pass ini menambah mesh dekoratif serta satu spotlight berbayang.
+
+
+## Tinjauan lanjutan — 14 Desember 2026
+
+### Perubahan tambahan
+
+- `PlafonGudang`, `PapanNamaGudang`, dan `PapanNamaRuangResepsionis` sebelumnya dibuat melalui `_make_box(..., solid=false)`. Helper tersebut tetap membuat `StaticBody3D` tanpa `CollisionShape3D`, sehingga ketiganya merupakan wrapper fisika yang tidak dibutuhkan.
+- Ketiga objek sekarang dibuat langsung melalui `_make_visual_box()` sebagai `MeshInstance3D`. Nama node, posisi, ukuran, warna, dan tekstur plafon dipertahankan.
+- Tidak ditemukan referensi script/scene lain ke ketiga nama tersebut saat audit statis; nama node tetap dipertahankan untuk meminimalkan perubahan hierarchy eksternal.
+- `tests/P1TestRunner.gd` kini memeriksa tipe node dan memastikan ketiga dekorasi tersebut tidak memiliki `CollisionObject3D` atau `CollisionShape3D` di bawahnya.
+
+### Status verifikasi pada pass ini
+
+- Pemeriksaan statis terhadap ketiga perubahan: PASS.
+- Pemeriksaan referensi aset wajib dan CRC arsip: akan dicatat pada laporan handoff.
+- Godot 4.7.2 executable tidak tersedia pada lingkungan audit ini; import/parser dan runner belum dapat dijalankan ulang setelah perubahan tambahan ini: NOT TESTED.
+- Pengujian visual, raycast paket saat bermain, jumpscare, animasi rolling door, kamera, clearance motor, dan profiling GPU tetap memerlukan runtime interaktif: NOT TESTED.
+
+Hasil historis pada bagian Verifikasi di atas berasal dari pass sebelumnya dan bukan hasil pengujian ulang pada perubahan 14 Desember 2026.

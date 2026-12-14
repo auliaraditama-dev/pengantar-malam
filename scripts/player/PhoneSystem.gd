@@ -101,7 +101,7 @@ func _update_compass() -> void:
 	match destination:
 		"Bu Ratna":
 			destination_label = "BU RATNA (NO. 04)"
-			target_position = Vector3(-30.0, 0.0, -180.0)
+			target_position = Vector3(-34.5, 0.0, -180.0)
 		"Pos Ronda":
 			destination_label = "POS RONDA SUKAMATI"
 			target_position = Vector3(10.0, 0.0, -340.0)

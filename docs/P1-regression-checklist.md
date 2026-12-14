@@ -25,6 +25,10 @@ Status mencerminkan hasil pemeriksaan pada 13 Desember 2026. PASS berarti diuji 
 
 - [NOT TESTED] Tampilan menu pada resolusi berbeda dan transisi permainan nyata dari tombol mulai sampai prolog.
 - [NOT TESTED] Awal prolog: urutan scan paket gudang, jumpscare, gembok, dan objective.
+- [NOT TESTED] Rumah Bu Ratna: pintu berputar dan menutup dengan benar, NPC terlihat, serta sequence serah-terima paket berjalan melalui input pemain.
+- [NOT TESTED] Akses Bu Ratna: pemain dan motor dapat melintasi bukaan pagar dan driveway tanpa tersangkut atau menabrak dekorasi gang.
+- [NOT TESTED] Setback rumah Bu Ratna: rumah utama berada 4,5 m lebih belakang dari posisi sebelumnya, dua kontrakan tetangga tetap di tempat, papan Gang Haji Somad tetap di mulut gang, dan driveway menyambung ke teras baru.
+- [NOT TESTED] Kontrakan Gang Haji Somad: dekorasi baru tidak menutupi pintu/jendela, tidak menghalangi ruang gang, dan pencahayaan rumah bervariasi dengan benar.
 - [NOT TESTED] Dialog, subtitle, telepon, dan kamera HP selama alur misi.
 - [NOT TESTED] Inventaris paket melalui input pemain dan tampilan visual paket di motor.
 - [NOT TESTED] Kendali, collision, fisika, rem, belok, naik/turun motor dalam gameplay.
@@ -41,6 +45,8 @@ Status mencerminkan hasil pemeriksaan pada 13 Desember 2026. PASS berarti diuji 
 
 - PASS: 16
 - FAIL: 0
-- NOT TESTED: 12
+- NOT TESTED: 16
 
 Automated runner terakhir setelah P2.5: `P1_SUMMARY|PASS=91|FAIL=0|NOT_TESTED=0`. Angka ini menghitung hasil kasus dan pemeriksaan runner otomatis, bukan assertion individual atau item manual pada daftar di atas.
+
+Catatan Phase 2: `tests/P1TestRunner.gd` kini memiliki assertion khusus struktur rumah Bu Ratna, pintu delivery, NPC, pagar, akses paving, empat kontrakan, dan dekorasi visual-only. Assertion tersebut belum dijalankan pada pass Phase 2 ini karena Godot 4.7.2 tidak tersedia di lingkungan pengerjaan.
