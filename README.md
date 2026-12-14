@@ -211,3 +211,21 @@ Detail implementasi dan batas validasi tercatat di [docs/phase6.5-6.6-environmen
 - Rig tetap visual-only. Nilai gerak, collision, mount/dismount motor, raycast interaksi, paket, misi, checkpoint, dan schema save tidak diubah. NPC Pos Ronda tetap tidak ditambah agar suasana lokasi kosong tetap terjaga.
 - Rincian implementasi dan checklist pengujian ada di [docs/phase7-people-player.md](docs/phase7-people-player.md).
 - Pengujian parser dan gameplay runtime tetap memerlukan Godot 4.7.2; pemeriksaan statis saja belum membuktikan kompatibilitas runtime.
+
+
+## Main Menu Redesign — PSX Horror
+
+- Main menu backdrop rebuilt as a real-time 3D SubViewport scene.
+- Procedural abandoned rural house, dark tree line, sealed entrance, and low warm porch light.
+- Porch light uses restrained irregular flicker.
+- A distant, low-contrast apparition briefly fades into view at intervals.
+- Menu actions retain the existing Start Shift, Continue Shift, Controls, and Quit handlers.
+- Continue Shift remains visible only when `SaveManager.has_valid_save()` reports a valid save.
+- UI keeps responsive sizing and keyboard focus behavior; no save schema or gameplay scene logic changed.
+- Renderer remains Godot 4.7 GL Compatibility.
+- Main-menu backdrop polish reuses the repository's existing plaster, moss, wood, terracotta, rust, concrete, mud, and paving textures with nearest filtering for a restrained PSX material response.
+- The old house now has an asymmetrical weathered facade, roof wear, boarded/curtained windows, porch structure, exposed meter cable, patched annex, broken fence, yard stones, weeds, sandals, and wet ground details.
+- Menu navigation, UI layout, save/continue flow, and gameplay scenes remain unchanged.
+- Full notes and local validation checklist: [docs/main-menu-backdrop-polish.md](docs/main-menu-backdrop-polish.md).
+
+Visual note: the reference uses a tall, hand-drawn display face. The repository currently contains no font file in `assets/fonts/`; the redesign therefore retains the engine fallback font rather than introducing a missing runtime resource. Amatic SC is a suitable external typeface candidate (SIL Open Font License), but it must be bundled with its license before it can be enabled in the project.

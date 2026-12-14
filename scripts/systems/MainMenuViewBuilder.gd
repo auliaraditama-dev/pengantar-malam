@@ -18,15 +18,15 @@ func build(root: Control) -> void:
 	apply_responsive_layout()
 
 
-const COLOR_BACKGROUND := Color("#090c0d")
-const COLOR_PANEL := Color("#111615")
-const COLOR_PANEL_LIGHT := Color("#1b2220")
-const COLOR_TEXT := Color("#eee9dc")
-const COLOR_MUTED := Color("#9a9e91")
-const COLOR_DIM := Color("#68716a")
-const COLOR_ACCENT := Color("#a84d3d")
-const COLOR_ACCENT_HOVER := Color("#c15c49")
-const COLOR_LINE := Color("#39423c")
+const COLOR_BACKGROUND := Color("#050708")
+const COLOR_PANEL := Color("#080b0c")
+const COLOR_PANEL_LIGHT := Color("#171817")
+const COLOR_TEXT := Color("#e6e0d4")
+const COLOR_MUTED := Color("#a09b90")
+const COLOR_DIM := Color("#67645e")
+const COLOR_ACCENT := Color("#7e3028")
+const COLOR_ACCENT_HOVER := Color("#a64b3d")
+const COLOR_LINE := Color("#38332e")
 
 var start_button: Button
 var continue_button: Button
@@ -100,7 +100,7 @@ func _create_interface() -> void:
 
 	main_row.add_child(_build_hero())
 	_right_panel = _build_route_panel()
-	main_row.add_child(_right_panel)
+	_right_panel.visible = false
 
 	_lower_space = Control.new()
 	_lower_space.custom_minimum_size = Vector2(0, 8)
@@ -115,27 +115,6 @@ func _build_top_bar() -> Control:
 	bar.custom_minimum_size = Vector2(0, 30)
 	bar.add_theme_constant_override("separation", 12)
 
-	var mark := PanelContainer.new()
-	mark.custom_minimum_size = Vector2(32, 28)
-	mark.add_theme_stylebox_override("panel", _make_style(COLOR_PANEL_LIGHT, COLOR_LINE, 1, 3))
-	var mark_text := _make_label("PM", 12, COLOR_TEXT, true)
-	mark_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mark_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	mark.add_child(mark_text)
-	bar.add_child(mark)
-
-	var brand := _make_label("PENGANTAR MALAM", 11, COLOR_TEXT, true)
-	brand.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	bar.add_child(brand)
-
-	var divider := _make_label("/", 12, COLOR_DIM)
-	divider.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	bar.add_child(divider)
-
-	var edition := _make_label("RUTE TERLARANG", 10, COLOR_MUTED, true)
-	edition.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	bar.add_child(edition)
-
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
@@ -145,7 +124,6 @@ func _build_top_bar() -> Control:
 	bar.add_child(build_label)
 	return bar
 
-
 func _build_hero() -> Control:
 	_hero_column = VBoxContainer.new()
 	_hero_column.name = "HeroColumn"
@@ -154,19 +132,19 @@ func _build_hero() -> Control:
 	_hero_column.add_theme_constant_override("separation", 0)
 	var hero := _hero_column
 
-	var overline := _make_label("PENGIRIMAN TERAKHIR  /  SHIFT 01", 10, COLOR_ACCENT_HOVER, true)
+	var overline := _make_label("SEBUAH KISAH DARI SUKAMATI", 10, COLOR_ACCENT_HOVER, true)
 	hero.add_child(overline)
 
 	_title_gap = Control.new()
 	_title_gap.custom_minimum_size = Vector2(0, 14)
 	hero.add_child(_title_gap)
 
-	_title_label = _make_label("PENGANTAR\nMALAM", 70, COLOR_TEXT, true)
+	_title_label = _make_label("PENGANTAR MALAM", 58, COLOR_TEXT, false)
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_title_label.add_theme_constant_override("line_spacing", -8)
 	hero.add_child(_title_label)
 
-	var subtitle := _make_label("RUTE TERLARANG", 15, COLOR_ACCENT_HOVER, true)
+	var subtitle := _make_label("SHIFT TERAKHIR", 13, COLOR_ACCENT_HOVER, false)
 	subtitle.add_theme_constant_override("outline_size", 0)
 	hero.add_child(subtitle)
 
@@ -180,7 +158,7 @@ func _build_hero() -> Control:
 	hero.add_child(_description_gap)
 
 	_description_label = _make_label(
-		"Satu pengantaran terakhir.\nJalan pulang tidak selalu menjadi pilihan.",
+		"Malam semakin larut.\nTidak semua yang menunggu ingin diantar.",
 		15,
 		COLOR_MUTED
 	)
@@ -197,28 +175,24 @@ func _build_hero() -> Control:
 	actions.add_theme_constant_override("separation", 9)
 	hero.add_child(actions)
 
-	start_button = _make_button("01    MULAI SHIFT", true, 54)
+	start_button = _make_menu_text_button("MULAI SHIFT", true, 48)
 	start_button.name = "StartButton"
 	start_button.pressed.connect(_emit_start_requested)
 	actions.add_child(start_button)
 
-	continue_button = _make_button("02    LANJUTKAN SHIFT", false, 48)
+	continue_button = _make_menu_text_button("LANJUTKAN SHIFT", false, 44)
 	continue_button.name = "ContinueButton"
 	continue_button.visible = SaveManager.has_valid_save()
 	continue_button.pressed.connect(_emit_continue_requested)
 	actions.add_child(continue_button)
 
-	controls_button = _make_button("03    LIHAT KONTROL", false, 48)
+	controls_button = _make_menu_text_button("PANDUAN KONTROL", false, 44)
 	controls_button.name = "ControlsButton"
 	controls_button.pressed.connect(_emit_controls_requested)
 	actions.add_child(controls_button)
 
-	_quit_button = _make_button("04    KELUAR", false, 42)
+	_quit_button = _make_menu_text_button("KELUAR", false, 40)
 	_quit_button.name = "QuitButton"
-	_quit_button.add_theme_stylebox_override("normal", _make_style(Color(0.035, 0.045, 0.04, 0.0), Color(0.0, 0.0, 0.0, 0.0), 0, 3))
-	_quit_button.add_theme_stylebox_override("hover", _make_style(Color(0.16, 0.18, 0.16, 0.72), COLOR_LINE, 1, 3))
-	_quit_button.add_theme_color_override("font_color", COLOR_MUTED)
-	_quit_button.add_theme_color_override("font_hover_color", COLOR_TEXT)
 	_quit_button.pressed.connect(_emit_quit_requested)
 	actions.add_child(_quit_button)
 
@@ -471,6 +445,31 @@ func _make_label(text: String, font_size: int, color: Color, bold: bool = false)
 	return label
 
 
+func _make_menu_text_button(text: String, primary: bool, height: float) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(330, height)
+	button.size_flags_horizontal = Control.SIZE_FILL
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.focus_mode = Control.FOCUS_ALL
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.add_theme_font_size_override("font_size", 19)
+	button.add_theme_color_override("font_color", COLOR_TEXT if primary else COLOR_MUTED)
+	button.add_theme_color_override("font_hover_color", COLOR_ACCENT_HOVER)
+	button.add_theme_color_override("font_pressed_color", COLOR_TEXT)
+	button.add_theme_color_override("font_focus_color", COLOR_ACCENT_HOVER)
+	button.add_theme_color_override("font_disabled_color", COLOR_DIM)
+
+	# Main-menu actions are text-only: no fill, border, rounded panel, or focus frame.
+	var empty_style := StyleBoxEmpty.new()
+	button.add_theme_stylebox_override("normal", empty_style)
+	button.add_theme_stylebox_override("hover", empty_style)
+	button.add_theme_stylebox_override("pressed", empty_style)
+	button.add_theme_stylebox_override("focus", empty_style)
+	button.add_theme_stylebox_override("disabled", empty_style)
+	return button
+
+
 func _make_button(text: String, primary: bool, height: float) -> Button:
 	var button := Button.new()
 	button.text = text
@@ -479,7 +478,7 @@ func _make_button(text: String, primary: bool, height: float) -> Button:
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.focus_mode = Control.FOCUS_ALL
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size", 11)
+	button.add_theme_font_size_override("font_size", 19)
 	button.add_theme_color_override("font_color", COLOR_TEXT if primary else COLOR_MUTED)
 	button.add_theme_color_override("font_hover_color", COLOR_TEXT)
 	button.add_theme_color_override("font_pressed_color", COLOR_TEXT)
@@ -539,7 +538,7 @@ func apply_responsive_layout() -> void:
 	_lower_space.visible = not short_view
 	_bottom_bar.visible = viewport_size.x >= 560.0
 	if is_instance_valid(_right_panel):
-		_right_panel.visible = viewport_size.x >= 900.0 and viewport_size.y >= 540.0
+		_right_panel.visible = false
 	if is_instance_valid(_title_label):
 		_title_label.add_theme_font_size_override("font_size", 43 if short_view else (58 if compact else 70))
 		_title_label.add_theme_constant_override("line_spacing", -6 if short_view else -8)
@@ -548,10 +547,10 @@ func apply_responsive_layout() -> void:
 	_description_gap.custom_minimum_size = Vector2(0, 7 if short_view else (11 if compact else 18))
 	_button_gap.custom_minimum_size = Vector2(0, 8 if short_view else (14 if compact else 23))
 	_description_label.custom_minimum_size = Vector2(360, 34 if short_view else 54)
-	start_button.custom_minimum_size = Vector2(330, 43 if short_view else 54)
-	continue_button.custom_minimum_size = Vector2(330, 39 if short_view else 48)
-	controls_button.custom_minimum_size = Vector2(330, 39 if short_view else 48)
-	_quit_button.custom_minimum_size = Vector2(330, 34 if short_view else 42)
+	start_button.custom_minimum_size = Vector2(330, 38 if short_view else 48)
+	continue_button.custom_minimum_size = Vector2(330, 36 if short_view else 44)
+	controls_button.custom_minimum_size = Vector2(330, 36 if short_view else 44)
+	_quit_button.custom_minimum_size = Vector2(330, 34 if short_view else 40)
 	_bottom_bar.custom_minimum_size = Vector2(0, 18 if short_view else 24)
 	if is_instance_valid(_controls_panel):
 		_controls_panel.custom_minimum_size = Vector2(
