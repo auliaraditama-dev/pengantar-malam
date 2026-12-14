@@ -33,16 +33,21 @@ func _build_warehouse() -> void:
 		glass.mesh = glass_mesh
 		glass.position = Vector3(side * 3.0, 2.3, 0.0)
 		var glass_material := StandardMaterial3D.new()
-		glass_material.albedo_color = Color("#182027")
-		glass_material.roughness = 0.8
+		glass_material.albedo_color = Color(0.10, 0.15, 0.18, 0.56)
+		glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glass_material.roughness = 0.36
+		glass_material.metallic = 0.12
 		glass.material_override = glass_material
 		add_child(glass)
 		for window_end: float in [-1.0, 1.0]:
 			_make_box("DindingSampingJendelaGudang_%s_%s" % [int(side), int(window_end)], Vector3(side * 3.1, 2.3, window_end * 1.825), Vector3(0.2, 2.4, 1.15), Color("#393640"), true, "", "Periksa", null, "res://assets/textures/world/corrugated_rust.png")
-		_make_visual_box("DaunJendelaGudang_%s" % ("Kiri" if side < 0.0 else "Kanan"), Vector3(side * 3.23, 2.3, 0.0), Vector3(0.07, 2.4, 2.5), Color("#474b50"), null, "res://assets/textures/world/corrugated_rust.png")
+		# Mullion tengah dan louver menggantikan panel gelap penuh agar kaca industrial tetap terbaca.
+		_make_visual_box("DaunJendelaGudang_%s" % ("Kiri" if side < 0.0 else "Kanan"), Vector3(side * 3.23, 2.3, 0.0), Vector3(0.07, 2.4, 0.055), Color("#474b50"))
 		for louver_index in range(7):
 			var louver_y := 1.25 + float(louver_index) * 0.35
 			_make_visual_box("BilahanJendelaGudang_%s_%d" % [int(side), louver_index], Vector3(side * 3.275, louver_y, 0.0), Vector3(0.035, 0.065, 2.42), Color("#68645b"))
+		for window_rail_y: float in [1.08, 3.52]:
+			_make_visual_box("RelJendelaGudang_%s_%s" % [side, window_rail_y], Vector3(side * 3.28, window_rail_y, 0.0), Vector3(0.075, 0.08, 2.56), Color("#56585a"))
 		for window_frame_z: float in [-1.27, 1.27]:
 			_make_visual_box("LisJendelaGudang_%s_%s" % [int(side), window_frame_z], Vector3(side * 3.29, 2.3, window_frame_z), Vector3(0.07, 2.42, 0.07), Color("#806d54"))
 		_make_visual_box("KaitJendelaGudang_%s" % int(side), Vector3(side * 3.30, 2.3, 1.08), Vector3(0.06, 0.22, 0.09), Color("#c19a58"))
@@ -50,6 +55,8 @@ func _build_warehouse() -> void:
 	_make_box("PlafonGudang", Vector3(0, 4.58, 0), Vector3(6.4, 0.16, 8.4), Color("#29282d"), false, "", "Periksa", null, "res://assets/textures/world/corrugated_rust.png")
 	_build_warehouse_storage()
 	_build_warehouse_shell_details()
+	_build_warehouse_structure_details()
+	_build_warehouse_floor_markings()
 	_build_warehouse_logistics_props()
 
 	var admin_glass := MeshInstance3D.new()
@@ -66,6 +73,7 @@ func _build_warehouse() -> void:
 	_build_reception_glass_frame()
 
 	_build_reception_desk()
+	_build_reception_details()
 	var neon := _make_visual_box("Neon", Vector3(0, 4.35, -0.5), Vector3(1.7, 0.08, 0.25), Color("#c4c2b4"))
 	_set_warehouse_emission(neon, Color("#bdc9c5"), 0.55)
 	_make_light(Vector3(0, 3.6, 0), 1.15, Color(0.66, 0.78, 0.82), 9.0)
@@ -130,8 +138,7 @@ func _build_warehouse() -> void:
 	_make_visual_box("PapanKeselamatan", Vector3(-2.95, 2.8, 2.95), Vector3(0.06, 0.8, 1.05), Color("#8b3d32"))
 	var safety_sign := _make_fixed_label("TulisanPapanKeselamatan", "APD WAJIB", Vector3(-2.86, 3.0, 2.95), Color("#f1d8ad"), 0.004, 20)
 	safety_sign.rotation.y = PI * 0.5
-	_make_visual_box("APAR", Vector3(-2.78, 0.85, 2.55), Vector3(0.28, 0.72, 0.2), Color("#8c302b"))
-	_make_visual_box("TiangAPAR", Vector3(-2.78, 1.28, 2.55), Vector3(0.12, 0.16, 0.12), Color("#b7afa2"))
+	_build_warehouse_fire_extinguisher()
 	_make_visual_box("JamDindingGudang", Vector3(0, 3.45, -4.0), Vector3(0.7, 0.7, 0.08), Color("#b8ae93"))
 	_make_fixed_label("TulisanJamGudang", "23:47", Vector3(0, 3.46, -3.94), Color("#25272a"), 0.003, 28)
 
@@ -187,6 +194,77 @@ func _build_warehouse_shell_details() -> void:
 	_make_visual_box("KisiDrainaseGudang", Vector3(-0.95, 0.018, 3.15), Vector3(0.42, 0.018, 0.27), Color("#34383a"))
 	for grate_index in range(5):
 		_make_visual_box("BatangKisiDrainase_%d" % grate_index, Vector3(-1.12 + float(grate_index) * 0.085, 0.032, 3.15), Vector3(0.025, 0.012, 0.24), Color("#77766f"))
+	_build_wall_electrical_details()
+
+
+func _build_warehouse_structure_details() -> void:
+	# Rangka tetap menempel pada perimeter; lorong tengah dan bukaan pintu tidak berubah.
+	var steel_color := Color("#45494b")
+	for side: float in [-1.0, 1.0]:
+		for end_z: float in [-1.0, 1.0]:
+			var post_z: float = end_z * 3.78
+			_make_visual_box("KolomBajaGudang_%s_%s" % [side, end_z], Vector3(side * 2.88, 2.36, post_z), Vector3(0.14, 4.18, 0.16), steel_color)
+			_make_visual_box("SepatuKolomGudang_%s_%s" % [side, end_z], Vector3(side * 2.88, 0.34, post_z), Vector3(0.22, 0.24, 0.24), Color("#625a4d"))
+		for cable_index in range(2):
+			var cable_y: float = 3.72 + float(cable_index) * 0.10
+			_make_visual_box("KabelDindingGudang_%s_%d" % [side, cable_index], Vector3(side * 2.94, cable_y, 0.0), Vector3(0.035, 0.028, 6.6), Color("#20272a"))
+		for box_z: float in [-3.05, 2.95]:
+			_make_visual_box("KotakJunctionGudang_%s_%s" % [side, box_z], Vector3(side * 2.91, 3.77, box_z), Vector3(0.14, 0.22, 0.24), Color("#67645d"))
+
+	# Cross-beam di bawah seng menambah kedalaman struktur tanpa menurunkan headroom.
+	for truss_z: float in [-3.7, -2.0, 0.0, 2.0, 3.7]:
+		_make_visual_box("BalokMelintangAtapGudang_%s" % truss_z, Vector3(0.0, 4.28, truss_z), Vector3(5.8, 0.09, 0.10), steel_color)
+	for side: float in [-1.0, 1.0]:
+		for end_z: float in [-3.45, 3.45]:
+			var brace := _make_visual_box("SikuRangkaAtapGudang_%s_%s" % [side, end_z], Vector3(side * 2.45, 3.92, end_z), Vector3(0.92, 0.085, 0.09), Color("#55565a"))
+			brace.rotation.z = -side * 0.46
+
+
+func _build_warehouse_floor_markings() -> void:
+	# Batas zona bongkar muat berada di tepi, sementara koridor dari pintu ke rak tetap terbuka.
+	for side: float in [-1.0, 1.0]:
+		_make_visual_box("BatasZonaKerjaGudang_%s" % side, Vector3(side * 1.92, 0.009, -0.58), Vector3(0.055, 0.018, 5.25), Color("#a6823d"))
+	for end_z: float in [-3.2, 2.04]:
+		_make_visual_box("GarisUjungZonaKerjaGudang_%s" % end_z, Vector3(0.0, 0.009, end_z), Vector3(3.84, 0.018, 0.055), Color("#a6823d"))
+	# Dua tanda arah pendek menuntun arus barang ke lorong depan tanpa menutupi area trigger.
+	for arrow_z: float in [1.05, 2.05]:
+		_make_visual_box("PanahAlurGudang_%s" % arrow_z, Vector3(0.0, 0.009, arrow_z), Vector3(0.07, 0.018, 0.42), Color("#77705c"))
+		var arrow_left := _make_visual_box("UjungPanahGudangKiri_%s" % arrow_z, Vector3(-0.12, 0.009, arrow_z + 0.12), Vector3(0.06, 0.018, 0.22), Color("#77705c"))
+		var arrow_right := _make_visual_box("UjungPanahGudangKanan_%s" % arrow_z, Vector3(0.12, 0.009, arrow_z + 0.12), Vector3(0.06, 0.018, 0.22), Color("#77705c"))
+		arrow_left.rotation.y = 0.72
+		arrow_right.rotation.y = -0.72
+
+
+func _build_wall_electrical_details() -> void:
+	# Jalur kabel melekat pada sisi dalam dinding di atas jendela; seluruhnya visual-only.
+	for side: float in [-1.0, 1.0]:
+		_make_visual_box("TalangKabelGudang_%s" % side, Vector3(side * 2.91, 3.88, 0.0), Vector3(0.095, 0.07, 6.7), Color("#514c43"))
+		for clip_index in range(9):
+			var clip_z: float = -3.2 + float(clip_index) * 0.8
+			_make_visual_box("KlipKabelGudang_%s_%d" % [side, clip_index], Vector3(side * 2.84, 3.86, clip_z), Vector3(0.06, 0.08, 0.07), Color("#8a7655"))
+	_make_visual_box("PanelListrikBelakangGudang", Vector3(0.78, 2.72, -3.97), Vector3(0.58, 0.86, 0.045), Color("#4d504e"))
+	_make_visual_box("LampuIndikatorPanelGudang", Vector3(0.62, 3.0, -3.935), Vector3(0.06, 0.06, 0.02), Color("#b28443"))
+	_make_visual_box("LabelPanelListrikGudang", Vector3(0.78, 2.48, -3.935), Vector3(0.34, 0.12, 0.02), Color("#c7b88f"))
+	_make_fixed_label("TulisanPanelListrikGudang", "220V", Vector3(0.78, 2.48, -3.91), Color("#25272a"), 0.002, 15)
+
+
+func _build_warehouse_fire_extinguisher() -> void:
+	var extinguisher := MeshInstance3D.new()
+	extinguisher.name = "APAR"
+	var tank := CylinderMesh.new()
+	tank.top_radius = 0.13
+	tank.bottom_radius = 0.15
+	tank.height = 0.68
+	tank.radial_segments = 8
+	extinguisher.mesh = tank
+	extinguisher.position = Vector3(-2.78, 0.83, 2.55)
+	extinguisher.material_override = _make_material(Color("#8c302b"))
+	add_child(extinguisher)
+	_make_visual_box("BraketDindingAPAR", Vector3(-2.77, 0.48, 2.62), Vector3(0.34, 0.10, 0.16), Color("#5d5850"))
+	_make_visual_box("KepalaAPAR", Vector3(-2.78, 1.22, 2.55), Vector3(0.20, 0.12, 0.16), Color("#b7afa2"))
+	_make_visual_box("PeganganAPAR", Vector3(-2.78, 1.30, 2.55), Vector3(0.24, 0.045, 0.035), Color("#272b2c"))
+	_make_visual_box("LabelAPAR", Vector3(-2.78, 0.88, 2.698), Vector3(0.16, 0.22, 0.012), Color("#e0d4b6"))
+	_make_visual_box("SelangAPAR", Vector3(-2.63, 0.98, 2.59), Vector3(0.035, 0.42, 0.035), Color("#24292a"))
 
 
 func _build_warehouse_logistics_props() -> void:
@@ -201,7 +279,7 @@ func _build_warehouse_logistics_props() -> void:
 	for board_index in range(5):
 		var board_z: float = -0.34 + float(board_index) * 0.17
 		_make_visual_box("PapanPalet_%d" % board_index, Vector3(0.0, 0.145, board_z), Vector3(1.0, 0.055, 0.12), Color("#76563b"), pallet, "res://assets/textures/world/weathered_wood.png")
-	_make_warehouse_carton("KardusPaletCadangan", Vector3(-1.58, 0.49, -3.16), Vector3(0.58, 0.58, 0.52), Color("#806448"), "SORTIR 07")
+	_make_warehouse_carton("KardusPaletCadangan", Vector3(-1.58, 0.462, -3.16), Vector3(0.58, 0.58, 0.52), Color("#806448"), "SORTIR 07")
 
 	var trolley := Node3D.new()
 	trolley.name = "TroliBesiDekoratif"
@@ -225,8 +303,8 @@ func _build_warehouse_logistics_props() -> void:
 		wheel.material_override = _make_material(Color("#242729"))
 		trolley.add_child(wheel)
 	_make_visual_box("PeganganTroli", Vector3(0.0, 1.17, -0.22), Vector3(0.42, 0.05, 0.055), Color("#6b5b47"), trolley)
-	_make_visual_box("KardusDiTroli", Vector3(0.0, 0.57, 0.0), Vector3(0.34, 0.42, 0.42), Color("#886747"), trolley)
-	_make_visual_box("PitaKardusTroli", Vector3(0.0, 0.79, 0.0), Vector3(0.055, 0.014, 0.43), Color("#c6a873"), trolley)
+	_make_visual_box("KardusDiTroli", Vector3(0.0, 0.455, 0.0), Vector3(0.34, 0.42, 0.42), Color("#886747"), trolley)
+	_make_visual_box("PitaKardusTroli", Vector3(0.0, 0.67, 0.0), Vector3(0.055, 0.014, 0.43), Color("#c6a873"), trolley)
 
 
 func _build_reception_glass_frame() -> void:
@@ -248,6 +326,17 @@ func _build_warehouse_lighting() -> void:
 	_make_light(Vector3(-1.2, 3.72, -2.35), 0.52, Color(0.62, 0.72, 0.76), 5.4)
 	_make_light(Vector3(1.1, 3.72, 1.35), 0.46, Color(0.62, 0.7, 0.74), 5.0)
 	_make_light(Vector3(2.35, 1.95, 2.5), 0.35, Color(1.0, 0.69, 0.43), 3.2)
+	var shelf_shadow_light := SpotLight3D.new()
+	shelf_shadow_light.name = "SorotNeonRakGudang"
+	shelf_shadow_light.position = Vector3(-1.2, 4.22, -2.35)
+	shelf_shadow_light.rotation.x = -PI * 0.5
+	shelf_shadow_light.light_color = Color(0.62, 0.73, 0.78)
+	shelf_shadow_light.light_energy = 0.72
+	shelf_shadow_light.spot_range = 7.4
+	shelf_shadow_light.spot_angle = 58.0
+	shelf_shadow_light.shadow_enabled = true
+	shelf_shadow_light.shadow_bias = 0.035
+	add_child(shelf_shadow_light)
 
 
 func _add_neon_fixture(fixture_name: String, pos: Vector3, glow_color: Color) -> void:
@@ -303,6 +392,10 @@ func _build_warehouse_storage() -> void:
 	_make_warehouse_carton("KardusCODAtas_03", Vector3(2.46, 2.62, -0.10), Vector3(0.48, 0.54, 0.54), Color("#9d764d"), "COD 06")
 	_make_visual_box("LabelRakKanan", Vector3(2.46, 3.02, 0.34), Vector3(0.58, 0.24, 0.045), Color("#a64b35"))
 	_make_fixed_label("TulisanRakPaketCOD", "PAKET COD", Vector3(2.46, 3.04, 0.368), Color("#f0d5a5"), 0.0032, 20)
+	_make_warehouse_carton("KardusSortirKiri_04", Vector3(-2.46, 2.60, -1.78), Vector3(0.42, 0.50, 0.62), Color("#80654a"), "REG 08")
+	_make_warehouse_carton("KardusSortirKiri_05", Vector3(-2.46, 2.60, 0.30), Vector3(0.54, 0.42, 0.48), Color("#98744e"), "RETUR 02")
+	_make_visual_box("LabelRakKiri", Vector3(-2.46, 3.02, 1.66), Vector3(0.62, 0.22, 0.045), Color("#4d514d"))
+	_make_fixed_label("TulisanRakSortir", "SORTIR / RETUR", Vector3(-2.46, 3.04, 1.685), Color("#e0d1b1"), 0.0028, 16)
 
 
 func _make_warehouse_carton(object_name: String, pos: Vector3, size: Vector3, color: Color, code: String) -> void:
@@ -351,6 +444,47 @@ func _build_reception_desk() -> void:
 		shade_material.emission_energy_multiplier = 0.35
 
 
+func _build_reception_details() -> void:
+	# Kursi menghadap meja dan tersimpan di ruang admin; seluruh bagiannya dekoratif.
+	var chair := Node3D.new()
+	chair.name = "KursiPekerjaResepsionis"
+	chair.position = Vector3(2.28, 0.0, 1.34)
+	add_child(chair)
+	var chair_frame := Color("#373a3b")
+	for leg_x: float in [-0.17, 0.17]:
+		for leg_z: float in [-0.15, 0.15]:
+			_make_visual_box("KakiKursiResepsionis_%s_%s" % [leg_x, leg_z], Vector3(leg_x, 0.22, leg_z), Vector3(0.035, 0.42, 0.035), chair_frame, chair)
+	_make_visual_box("DudukanKursiResepsionis", Vector3(0.0, 0.46, 0.0), Vector3(0.42, 0.09, 0.4), Color("#51483e"), chair)
+	_make_visual_box("SandaranKursiResepsionis", Vector3(0.0, 0.73, -0.17), Vector3(0.42, 0.48, 0.075), Color("#51483e"), chair)
+	_make_visual_box("PenyanggaSandaranKursi", Vector3(0.0, 0.65, -0.14), Vector3(0.34, 0.035, 0.12), chair_frame, chair)
+
+	# Perlengkapan kecil memberi fungsi meja tanpa menutup monitor, buku, atau jalur servis.
+	_make_visual_box("BakiStempelResepsionis", Vector3(1.88, 1.015, 2.76), Vector3(0.24, 0.028, 0.18), Color("#343a3d"))
+	_make_visual_box("StempelResepsionis", Vector3(1.88, 1.075, 2.76), Vector3(0.075, 0.10, 0.075), Color("#7d5140"))
+	_make_warehouse_cylinder("GelasResepsionis", Vector3(2.67, 1.04, 2.05), 0.075, 0.14, Color("#a89c83"))
+	_make_warehouse_cylinder("MinumanGelasResepsionis", Vector3(2.67, 1.108, 2.05), 0.052, 0.008, Color("#30271f"))
+	_make_visual_box("TeleponMejaResepsionis", Vector3(1.86, 1.04, 2.28), Vector3(0.20, 0.06, 0.16), Color("#292c30"))
+	_make_visual_box("LayarTeleponResepsionis", Vector3(1.86, 1.074, 2.29), Vector3(0.10, 0.008, 0.06), Color("#657876"))
+	_make_visual_box("MapDokumenPengiriman", Vector3(2.34, 1.025, 1.94), Vector3(0.32, 0.028, 0.42), Color("#715739"))
+	_make_visual_box("LembarSuratJalan", Vector3(2.34, 1.043, 1.94), Vector3(0.27, 0.009, 0.35), Color("#c9c1a9"))
+
+
+func _make_warehouse_cylinder(object_name: String, pos: Vector3, radius: float, height: float, color: Color, parent: Node3D = null) -> MeshInstance3D:
+	var visual := MeshInstance3D.new()
+	visual.name = object_name
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius * 0.88
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 8
+	visual.mesh = mesh
+	visual.position = pos
+	visual.material_override = _make_material(color)
+	var target_parent: Node3D = self if parent == null else parent
+	target_parent.add_child(visual)
+	return visual
+
+
 func _build_warehouse_door_lock() -> void:
 	warehouse_door_left = _make_box("DaunPintuGudangKiri", Vector3(-1.34, 1.56, 4.22), Vector3(0.88, 3.0, 0.13), Color("#41464a"), true, "", "Periksa", null, "res://assets/textures/world/corrugated_rust.png")
 	warehouse_door_right = _make_box("DaunPintuGudangKanan", Vector3(1.34, 1.56, 4.22), Vector3(0.88, 3.0, 0.13), Color("#41464a"), true, "", "Periksa", null, "res://assets/textures/world/corrugated_rust.png")
@@ -366,8 +500,13 @@ func _build_warehouse_door_lock() -> void:
 			var rib_x := -0.34 + float(rib_index) * 0.17
 			_make_visual_box("LisPintu_%d" % rib_index, Vector3(rib_x, 0.0, 0.075), Vector3(0.035, 2.84, 0.018), Color("#5c6263"), door)
 		_make_visual_box("LisBawahPintu", Vector3(0.0, -1.4, 0.08), Vector3(0.82, 0.07, 0.025), Color("#a17443"), door)
+		for rivet_y: float in [-1.2, 0.0, 1.2]:
+			_make_visual_box("RivetRollingDoor_%s" % rivet_y, Vector3(0.34, rivet_y, 0.092), Vector3(0.035, 0.035, 0.012), Color("#a18c68"), door)
 	_make_visual_box("RumahRollerPintuGudang", Vector3(0.0, 3.18, 4.26), Vector3(2.5, 0.24, 0.28), Color("#424648"))
 	_make_visual_box("AksenRumahRollerPintu", Vector3(0.0, 3.07, 4.275), Vector3(2.36, 0.035, 0.3), Color("#786b52"))
+	for guide_x: float in [-2.24, 2.24]:
+		_make_visual_box("RelSampingRollingDoor_%s" % guide_x, Vector3(guide_x, 1.62, 4.17), Vector3(0.08, 3.08, 0.16), Color("#515557"))
+		_make_visual_box("PlatKakiRelPintu_%s" % guide_x, Vector3(guide_x, 0.16, 4.17), Vector3(0.22, 0.18, 0.18), Color("#726249"))
 	warehouse_lock_prop = _make_prop("KaitGembokPintuGudang", Vector3(2.0, 1.3, 4.21), Vector3(0.24, 0.52, 0.12), Color("#353a3d"), "lock_warehouse", "Gembok pintu gudang")
 	# Keep the visual button compact, but let the ray hit a forgiving area clear of the wall face.
 	warehouse_lock_prop.collision_layer = 2

@@ -51,6 +51,7 @@ func _run_suite() -> void:
 	add_child(world)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	_check_warehouse_environment(world.get_node_or_null("Zona1_GudangEkspedisi") as Node3D)
 	_check_neighborhood_build_snapshot(world.get_node("LingkunganJalan"))
 	_check(world.get_node_or_null("Player") is CharacterBody3D, "PrologWorld player reference resolves")
 	_check(world.get_node_or_null("MotorHonda") is CharacterBody3D, "PrologWorld motorcycle reference resolves")
@@ -62,6 +63,77 @@ func _run_suite() -> void:
 	await get_tree().process_frame
 	await _run_prolog_escape_integration()
 	_finish()
+
+
+func _check_warehouse_environment(warehouse_level: Node3D) -> void:
+	_check(warehouse_level != null, "Warehouse mission zone resolves")
+	if warehouse_level == null:
+		return
+	var builder := warehouse_level.get_node_or_null("LevelEnvironmentBuilder") as GreyboxLevelBuilder
+	_check(builder != null, "Warehouse environment builder resolves")
+	if builder == null:
+		return
+
+	var expected_positions: Array[Vector3] = [
+		Vector3(2.46, 0.70, -2.35),
+		Vector3(2.46, 0.70, -1.15),
+		Vector3(2.46, 0.70, -0.10)
+	]
+	for index in range(expected_positions.size()):
+		var package_name := "PaketCOD_%d" % (index + 1)
+		var package := builder.get_node_or_null(package_name) as StaticBody3D
+		_check(package != null, "%s remains in the warehouse" % package_name)
+		if package == null:
+			continue
+		_check(package.get("interaction_id") == "paket_%d" % (index + 1), "%s keeps its pickup interaction ID" % package_name)
+		_check(package.position.is_equal_approx(expected_positions[index]), "%s keeps its original pickup position" % package_name)
+		_check(_has_active_collision_shape(package), "%s remains physically targetable" % package_name)
+		_check(package.is_connected("interacted", Callable(warehouse_level, "_on_prop_interacted")), "%s remains connected to the mission handler" % package_name)
+
+	var scare_zone := builder.get("warehouse_scare_zone") as Area3D
+	_check(scare_zone != null and scare_zone.position.is_equal_approx(Vector3(0.0, 1.0, 2.0)), "Warehouse scare trigger keeps its original prolog position")
+	if scare_zone != null:
+		_check(scare_zone.is_connected("body_entered", Callable(warehouse_level, "_on_warehouse_scare")), "Warehouse scare trigger keeps its callback")
+
+	var left_door := builder.get_node_or_null("DaunPintuGudangKiri") as StaticBody3D
+	var right_door := builder.get_node_or_null("DaunPintuGudangKanan") as StaticBody3D
+	var lock_prop := builder.get_node_or_null("KaitGembokPintuGudang") as StaticBody3D
+	_check(left_door != null and _has_active_collision_shape(left_door), "Left rolling-door leaf retains its body and collider")
+	_check(right_door != null and _has_active_collision_shape(right_door), "Right rolling-door leaf retains its body and collider")
+	_check(lock_prop != null and lock_prop.get("interaction_id") == "lock_warehouse", "Warehouse door lock remains interactable")
+	if lock_prop != null:
+		_check(lock_prop.get_node_or_null("HitboxInteraksiGembok") is CollisionShape3D, "Warehouse lock retains its interaction hitbox")
+
+	for decorative_root_name: String in ["PaletKayuDekoratif", "TroliBesiDekoratif", "KursiPekerjaResepsionis"]:
+		var decorative_root := builder.get_node_or_null(decorative_root_name)
+		_check(decorative_root != null and not _contains_collision_object(decorative_root), "%s remains visual-only" % decorative_root_name)
+	_check(builder.get_node_or_null("SorotNeonRakGudang") is SpotLight3D, "Warehouse rack accent light is present")
+	_check(_has_direct_child_with_prefix(builder, "BalokMelintangAtapGudang_", "MeshInstance3D"), "Warehouse steel roof cross-beam is present")
+	_check(_has_direct_child_with_prefix(builder, "BatasZonaKerjaGudang_", "MeshInstance3D"), "Warehouse sorting zone remains a visual-only floor marking")
+
+
+func _has_active_collision_shape(body: CollisionObject3D) -> bool:
+	for child: Node in body.get_children():
+		if child is CollisionShape3D:
+			var shape_node := child as CollisionShape3D
+			return shape_node.shape != null and not shape_node.disabled
+	return false
+
+
+func _has_direct_child_with_prefix(parent: Node, prefix: String, expected_class: String) -> bool:
+	for child: Node in parent.get_children():
+		if child.name.begins_with(prefix) and child.is_class(expected_class):
+			return true
+	return false
+
+
+func _contains_collision_object(node: Node) -> bool:
+	if node is CollisionObject3D or node is CollisionShape3D:
+		return true
+	for child: Node in node.get_children():
+		if _contains_collision_object(child):
+			return true
+	return false
 
 
 func _scan_project_resources(directory_path: String) -> void:

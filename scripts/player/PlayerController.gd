@@ -192,4 +192,3 @@ func _sync_camera_to_visual_head() -> void:
 	# Keep the camera centered on the player's forward axis; only mouse pitch is allowed.
 	head.rotation.y = 0.0
 	head.rotation.z = 0.0
-
