@@ -161,6 +161,8 @@ func _road_access_intervals(side: float) -> Array[Vector2]:
 		intervals.append(Vector2(-31.25, -28.75)) # Gang kecil permukiman.
 		intervals.append(Vector2(-183.5, -176.5)) # Akses permukiman Bu Ratna.
 	else:
+		intervals.append(Vector2(-122.0, -118.0)) # Sambungan jalan kolektor utara.
+		intervals.append(Vector2(-242.0, -238.0)) # Sambungan jalan kolektor selatan.
 		intervals.append(Vector2(-346.0, -334.0)) # JalanDesa Pos Ronda menggantikan trotoar sisi ini.
 		intervals.append(Vector2(-474.32, -471.08)) # Apron menuju driveway gerbang Rumah Tua.
 	return intervals

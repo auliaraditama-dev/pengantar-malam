@@ -33,7 +33,7 @@ Saat berjalan kaki, pemain harus berada dalam jarak 6 meter dari motor. Motor ha
 
 ## Alur prolog
 
-Peta semi-terbuka memiliki jalan utama sepanjang sekitar 720 meter, permukiman di awal rute, lalu hutan berkabut menuju Rumah Tua. Rute dibuka bertahap mengikuti progres cerita.
+Peta semi-terbuka memiliki jalan utama sepanjang sekitar 720 meter, kawasan permukiman di awal rute, jalan kolektor lingkungan di sisi timur blok perumahan, lalu hutan berkabut menuju Rumah Tua. Rute dibuka bertahap mengikuti progres cerita.
 
 1. **Gudang:** ambil tiga paket—dua paket cokelat untuk Bu Ratna dan satu paket merah untuk Rumah Tua. Bawa paket satu per satu melewati pintu, muat ke motor, lalu selesaikan kejadian gudang.
 2. **Rumah Bu Ratna:** berkendara ke sekitar `(-34.5, 0, -180)`, turun dekat rumah No. 04, ambil dua paket cokelat dari motor, lalu ketuk pintu untuk menyerahkannya.
@@ -130,7 +130,7 @@ Paket proyek ini menyertakan art pass tambahan untuk satu rute prolog. Gaya visu
 
 - Jalan utama: aspal basah bertekstur, garis tepi, marka putus-putus, paku reflektor, tambalan, genangan, trotoar paving, bibir trotoar, saluran drainase dan kisi.
 - Infrastruktur: tiang listrik, kabel melengkung antar tiang, lampu jalan, laron, rambu gang, patok reflektor, serta kabut rendah di segmen hutan.
-- Permukiman: rumah warga beratap pelana dengan kusen, jendela, teras, pagar, pot, bangku dan lampu; warung Pak Darto; akses paving ke Rumah Tua.
+- Permukiman: rumah warga beratap pelana dengan kusen, jendela, teras, pagar, pot, bangku dan lampu; jalan kolektor 4,2 m yang menghubungkan baris rumah sekunder melalui dua simpang ke jalan utama, dengan dua kavling sudut tambahan; warung Pak Darto; akses paving ke Rumah Tua.
 - Area misi: gudang dengan rak dan zona paket, rumah Bu Ratna dengan fasad dan interior, pos ronda dengan rangka kayu, radio piket, talang, pencahayaan hangat, serta rumah kosong Desa Sukamati dengan papan peringatan, dinding berlumut, genteng rusak, dan siluet GhostAtap; Rumah Tua memiliki perimeter sisi yang tersambung ke ekstensi dapur, atap seng penuh, dinding lembap, jendela rusak, furnitur dan noda lembap.
 - Kendaraan dan karakter: detail visual motor (mesin, sirip pendingin, rangka, knalpot, lampu, sein, pelat, rak paket, hub, piringan rem dan jari-jari roda) serta siluet hantu low-poly berlapis.
 
@@ -150,6 +150,7 @@ Paket proyek ini menyertakan art pass tambahan untuk satu rute prolog. Gaya visu
 | `scripts/systems/NeighborhoodBuilder.gd` | Mengatur urutan pembuatan jalan, perumahan, infrastruktur, roadside, dan atmosfer. |
 | `scripts/systems/Neighborhood*Builder.gd` | Builder khusus perumahan/pohon, infrastruktur, roadside, dan atmosfer. |
 | `scripts/systems/NeighborhoodGeometryFactory.gd` | Factory bersama untuk material PSX, mesh balok, dan collision lingkungan. |
+| `docs/P5.5-residential-road-network.md` | Audit dan implementasi jalan kolektor perumahan, koneksi kavling sekunder, serta validasi sumber kabel listrik. |
 | `scripts/systems/GreyboxLevel.gd` | State, event, dan interaksi area misi. |
 | `scripts/systems/Greybox*Builder.gd` | Geometri bersama dan pembangun khusus gudang, rumah Bu Ratna, desa, serta Rumah Tua. |
 | `scripts/systems/MotorCargoVisuals.gd` | Visual paket COD yang ditampilkan pada rak motor. |

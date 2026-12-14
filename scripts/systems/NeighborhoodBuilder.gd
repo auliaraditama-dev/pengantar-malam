@@ -29,6 +29,17 @@ var _infrastructure_builder: NeighborhoodInfrastructureBuilder
 var _roadside_builder: NeighborhoodRoadsideBuilder
 var _atmosphere_builder: NeighborhoodAtmosphereBuilder
 
+# A small secondary residential street makes the rear row of houses accessible
+# without extending the existing 720 m main road or touching mission landmarks.
+const RESIDENTIAL_COLLECTOR_ROAD_X: float = 30.5
+const RESIDENTIAL_COLLECTOR_ROAD_WIDTH: float = 4.2
+const RESIDENTIAL_COLLECTOR_ROAD_START_Z: float = -122.0
+const RESIDENTIAL_COLLECTOR_ROAD_END_Z: float = -238.0
+const RESIDENTIAL_COLLECTOR_JUNCTION_NORTH_Z: float = -120.0
+const RESIDENTIAL_COLLECTOR_JUNCTION_SOUTH_Z: float = -240.0
+const RESIDENTIAL_COLLECTOR_JUNCTION_WIDTH_Z: float = 4.0
+const RESIDENTIAL_SECONDARY_HOUSE_X: float = 42.0
+
 
 func _ready() -> void:
 	seed(25014)
@@ -110,19 +121,26 @@ func _bangun_jalanan_dan_lingkungan() -> void:
 				# Sisakan ruang terbuka di mulut gang agar lampu dan rambu tidak berhimpit dengan fasad.
 				pass
 			elif absf(z_pos) < batas_zona_perumahan:
-				# Kavling dibuat sedikit tidak simetris; tiap sisi tetap memiliki ruang hijau,
-				# tetapi rumah tidak berulang sebagai pasangan identik di kedua sisi jalan.
-				var fase_sisi: int = 0 if sisi < 0.0 else 2
-				if posmod(indeks + fase_sisi, 4) == 0:
-					_residential_builder.build_tree(sisi, z_pos, indeks)
-				else:
-					_residential_builder.build_house(sisi, z_pos, indeks)
+				# Reserve two right-side plot slots for 4 m cross streets. This keeps
+				# the collector road connected to the main road without cutting through houses.
+				var collector_junction_slot: bool = sisi > 0.0 and _is_residential_collector_junction(z_pos)
+				if not collector_junction_slot:
+					# Kavling sedikit tidak simetris; rumah dan ruang hijau tidak membentuk pasangan identik.
+					var fase_sisi: int = 0 if sisi < 0.0 else 2
+					var collector_corner_house: bool = sisi > 0.0 and _is_collector_corner_house_lot(z_pos)
+					if posmod(indeks + fase_sisi, 4) == 0 and not collector_corner_house:
+						_residential_builder.build_tree(sisi, z_pos, indeks)
+					else:
+						_residential_builder.build_house(sisi, z_pos, indeks)
 			else:
 				_residential_builder.build_tree(sisi, z_pos, indeks)
 				if not _berada_di_area_khusus(z_pos - 4.5, sisi):
 					_residential_builder.build_tree(sisi, z_pos - 4.5, indeks + 1)
-			if z_pos >= -228.0 and z_pos <= -132.0 and absf(z_pos + 180.0) > 9.0 and sisi < 0.0:
-				_residential_builder.build_house(sisi, z_pos, indeks + 40, -42.0)
+			# The former far-left row had no street frontage and competed with the
+			# Bu Ratna compound. Relocate it to the east side and give it a dedicated road.
+			if z_pos >= -228.0 and z_pos <= -132.0 and absf(z_pos + 180.0) > 9.0 and sisi > 0.0:
+				var secondary_walkway_end: float = RESIDENTIAL_SECONDARY_HOUSE_X - (RESIDENTIAL_COLLECTOR_ROAD_X + RESIDENTIAL_COLLECTOR_ROAD_WIDTH * 0.5)
+				_residential_builder.build_house(sisi, z_pos, indeks + 40, RESIDENTIAL_SECONDARY_HOUSE_X, secondary_walkway_end)
 
 		var posisi_tiang_z: float = z_pos - jarak_antar_kavling * 0.5
 		var dekat_persimpangan_gang := posisi_tiang_z > -97.0 and posisi_tiang_z < -73.0
@@ -140,8 +158,89 @@ func _bangun_jalanan_dan_lingkungan() -> void:
 		z_pos -= jarak_antar_kavling
 		indeks += 1
 
+	# Build the secondary access after house placement so its two junctions can be
+	# aligned with deliberately reserved residential frontage slots.
+	_build_residential_collector_road()
+
 	# Satu lampu khusus menandai mulut Gang Haji Somad dan berkedip tidak teratur.
 	_infrastructure_builder.build_power_pole(-1.0, -85.0, true, true)
+
+
+func _is_residential_collector_junction(z_pos: float) -> bool:
+	return absf(z_pos - RESIDENTIAL_COLLECTOR_JUNCTION_NORTH_Z) < 0.01 or absf(z_pos - RESIDENTIAL_COLLECTOR_JUNCTION_SOUTH_Z) < 0.01
+
+
+func _is_collector_corner_house_lot(z_pos: float) -> bool:
+	return absf(z_pos + 132.0) < 0.01 or absf(z_pos + 228.0) < 0.01
+
+
+func _build_residential_collector_road() -> void:
+	# Road segment joins the two reserved cross streets with a full-width edge
+	# connection. All surfaces share the main road top elevation (Y=0).
+	var lane_length: float = absf(RESIDENTIAL_COLLECTOR_ROAD_END_Z - RESIDENTIAL_COLLECTOR_ROAD_START_Z)
+	var lane_center_z: float = (RESIDENTIAL_COLLECTOR_ROAD_START_Z + RESIDENTIAL_COLLECTOR_ROAD_END_Z) * 0.5
+	_buat_balok(
+		"Aspal_KolektorPermukiman",
+		Vector3(RESIDENTIAL_COLLECTOR_ROAD_X, -0.1, lane_center_z),
+		Vector3(RESIDENTIAL_COLLECTOR_ROAD_WIDTH, 0.2, lane_length),
+		Color("#292b2d"),
+		true,
+		null,
+		tekstur_aspal_path
+	)
+
+	var main_road_edge_x: float = lebar_jalan * 0.5
+	var collector_east_edge_x: float = RESIDENTIAL_COLLECTOR_ROAD_X + RESIDENTIAL_COLLECTOR_ROAD_WIDTH * 0.5
+	var connector_length_x: float = collector_east_edge_x - main_road_edge_x
+	var connector_center_x: float = (collector_east_edge_x + main_road_edge_x) * 0.5
+	var connector_width_z: float = RESIDENTIAL_COLLECTOR_JUNCTION_WIDTH_Z
+	for junction_z: float in [RESIDENTIAL_COLLECTOR_JUNCTION_NORTH_Z, RESIDENTIAL_COLLECTOR_JUNCTION_SOUTH_Z]:
+		var suffix: String = "Utara" if junction_z == RESIDENTIAL_COLLECTOR_JUNCTION_NORTH_Z else "Selatan"
+		_buat_balok(
+			"Aspal_PenghubungPermukiman_%s" % suffix,
+			Vector3(connector_center_x, -0.1, junction_z),
+			Vector3(connector_length_x, 0.2, connector_width_z),
+			Color("#292b2d"),
+			true,
+			null,
+			tekstur_aspal_path
+		)
+
+	# Edge paint remains visual-only and outside the motorcycle wheel path.
+	var edge_material := _buat_material_psx(Color("#77746b"), "res://assets/textures/world/concrete_worn.png")
+	for edge_side: float in [-1.0, 1.0]:
+		_buat_visual_box(
+			"GarisTepiKolektor_%s" % int(edge_side),
+			Vector3(RESIDENTIAL_COLLECTOR_ROAD_X + edge_side * (RESIDENTIAL_COLLECTOR_ROAD_WIDTH * 0.5 - 0.12), 0.014, lane_center_z),
+			Vector3(0.055, 0.025, lane_length),
+			edge_material,
+			self
+		)
+
+	# Two low-output lamps make the inner street readable without adding shadow maps.
+	for lamp_index in range(2):
+		var lamp_z: float = lerpf(-150.0, -210.0, float(lamp_index))
+		_build_collector_street_light(lamp_index, lamp_z)
+
+
+func _build_collector_street_light(index: int, z_pos: float) -> void:
+	var lamp_root := Node3D.new()
+	lamp_root.name = "LampuKolektorPermukiman_%02d" % index
+	lamp_root.position = Vector3(27.0, 0.0, z_pos)
+	add_child(lamp_root)
+	var pole_material := _buat_material(Color("#48494b"))
+	var lamp_material := _buat_material(Color("#ffbd72"))
+	_buat_visual_box("TiangLampu", Vector3(0.0, 2.0, 0.0), Vector3(0.12, 4.0, 0.12), pole_material, lamp_root)
+	_buat_visual_box("LenganLampu", Vector3(0.48, 3.8, 0.0), Vector3(1.0, 0.08, 0.08), pole_material, lamp_root)
+	_buat_visual_box("KapLampu", Vector3(0.92, 3.68, 0.0), Vector3(0.34, 0.14, 0.22), lamp_material, lamp_root)
+	var light := OmniLight3D.new()
+	light.name = "CahayaJalan"
+	light.position = Vector3(0.92, 3.55, 0.0)
+	light.light_color = Color("#ffbd72")
+	light.light_energy = 0.72
+	light.omni_range = 7.5
+	light.shadow_enabled = false
+	lamp_root.add_child(light)
 
 
 func _buat_trotoar_tersegmentasi(sisi: float, segmen_index: int, z_min: float, z_max: float) -> void:
@@ -150,8 +249,10 @@ func _buat_trotoar_tersegmentasi(sisi: float, segmen_index: int, z_min: float, z
 		bukaan.append(Vector2(-183.5, -176.5)) # Akses rumah Bu Ratna.
 		bukaan.append(Vector2(-31.25, -28.75)) # Gang kecil di antara dua kavling warga.
 	else:
-		bukaan.append(Vector2(-474.32, -471.08)) # Apron gerbang Rumah Tua.
+		bukaan.append(Vector2(-122.0, -118.0)) # Sambungan jalan kolektor utara.
+		bukaan.append(Vector2(-242.0, -238.0)) # Sambungan jalan kolektor selatan.
 		bukaan.append(Vector2(-346.0, -334.0)) # Bidang JalanDesa menggantikan trotoar di area ini.
+		bukaan.append(Vector2(-474.32, -471.08)) # Apron gerbang Rumah Tua.
 
 	var posisi_z: float = z_min
 	var bagian_index: int = 0

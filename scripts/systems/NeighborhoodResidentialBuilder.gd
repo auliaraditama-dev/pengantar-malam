@@ -22,7 +22,7 @@ func configure(root: Node3D, geometry_factory: NeighborhoodGeometryFactory, widt
 	tree_model_path = tree_model
 
 
-func build_house(sisi: float, z_pos: float, seed_idx: int, x_override: float = NAN) -> void:
+func build_house(sisi: float, z_pos: float, seed_idx: int, x_override: float = NAN, walkway_end_override: float = NAN) -> void:
 	var rumah := Node3D.new()
 	rumah.name = "RumahWarga_%03d_%s" % [seed_idx, "Kiri" if sisi < 0.0 else "Kanan"]
 	# Keep the full house and roof footprint clear of both the main road and sidewalk.
@@ -82,7 +82,9 @@ func build_house(sisi: float, z_pos: float, seed_idx: int, x_override: float = N
 	# Jalur paving menghubungkan undakan tiap rumah ke trotoar tanpa menutup gerbang pagar.
 	var walkway_start: float = dalam * 0.5 + 1.12
 	var walkway_end: float = 6.05
-	if is_nan(x_override):
+	if not is_nan(walkway_end_override):
+		walkway_end = maxf(walkway_start + 0.8, walkway_end_override)
+	elif is_nan(x_override):
 		walkway_end = maxf(6.05, absf(posisi_x) - (road_width * 0.5 + 2.4))
 	var walkway_length: float = maxf(0.8, walkway_end - walkway_start)
 	var walkway_center: float = (walkway_start + walkway_end) * 0.5
