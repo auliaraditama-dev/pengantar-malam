@@ -50,13 +50,14 @@ func _ready() -> void:
 	_infrastructure_builder = NeighborhoodInfrastructureBuilder.new()
 	_infrastructure_builder.configure(self, _geometry_factory, lebar_jalan, Callable(self, "_berada_di_area_khusus"))
 	_roadside_builder = NeighborhoodRoadsideBuilder.new()
-	_roadside_builder.configure(self, _geometry_factory, panjang_jalan_z, lebar_jalan, tekstur_aspal_path, Callable(self, "_on_environment_prop_interacted"))
+	_roadside_builder.configure(self, _geometry_factory, panjang_jalan_z, lebar_jalan, tekstur_aspal_path, Callable(self, "_on_environment_prop_interacted"), Callable(self, "_berada_di_area_khusus"))
 	_atmosphere_builder = NeighborhoodAtmosphereBuilder.new()
 	_atmosphere_builder.configure(self)
 	_bangun_jalanan_dan_lingkungan()
 	_roadside_builder.build_road_surface()
 	_infrastructure_builder.connect_power_lines()
 	_roadside_builder.build_roadside_stall()
+	_roadside_builder.build_environmental_props()
 	_roadside_builder.build_old_house_approach()
 	_atmosphere_builder.build_ground_mist()
 	_radio_player = _atmosphere_builder.build_radio()
@@ -152,7 +153,7 @@ func _bangun_jalanan_dan_lingkungan() -> void:
 				# Di luar permukiman, nyalakan sedikit lampu dengan jarak renggang agar jalan tetap terbaca.
 				var lampu_jalur_luar: bool = indeks % 6 == 0 and jarak_lampu > batas_zona_perumahan + 36.0
 				var lampu_nyala: bool = lampu_perumahan or lampu_jalur_luar
-				var intensitas: float = 1.15 if lampu_jalur_luar and not lampu_perumahan else 2.2
+				var intensitas: float = 0.78 if lampu_jalur_luar and not lampu_perumahan else 1.45
 				_infrastructure_builder.build_power_pole(sisi_lampu, posisi_tiang_z, lampu_nyala, false, intensitas)
 
 		z_pos -= jarak_antar_kavling

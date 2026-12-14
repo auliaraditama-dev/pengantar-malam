@@ -12,6 +12,8 @@ var _paket_bawaan: MeshInstance3D
 var _character_visual: Node3D
 var _visual_head: Node3D
 var _was_carrying_package: bool = false
+var _camera_base_position: Vector3 = Vector3.ZERO
+var _camera_bob_phase: float = 0.0
 
 @onready var head: Node3D = $Head
 @onready var camera_3d: Camera3D = $Head/Camera3D
@@ -22,6 +24,7 @@ var _was_carrying_package: bool = false
 
 func _ready() -> void:
 	add_to_group("player")
+	_camera_base_position = camera_3d.position
 	camera_3d.cull_mask = 1
 	if not is_instance_valid(_character_visual):
 		_character_visual = CHARACTER_FACTORY.create_humanoid(self, "RakaCourierVisual", Color("#293846"), Color("#b98768"), Color("#211d1c"), Color("#d5b77d"), false, 3, 1.0)
@@ -101,6 +104,7 @@ func _physics_process(delta: float) -> void:
 
 	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
 	var moving: bool = input_vector.length_squared() > 0.01 and horizontal_speed > 0.15
+	_update_camera_motion(delta, horizontal_speed, moving, running, sprinting)
 	var locomotion: String = "idle"
 	if moving:
 		locomotion = "sprint" if sprinting else "run" if running else "walk"
@@ -116,6 +120,21 @@ func _physics_process(delta: float) -> void:
 			_footstep_timer = 0.38 if sprinting else 0.48 if running else 0.58
 	else:
 		_footstep_timer = 0.0
+
+
+func _update_camera_motion(delta: float, horizontal_speed: float, moving: bool, running: bool, sprinting: bool) -> void:
+	var target_offset := Vector3.ZERO
+	if is_on_floor() and moving and horizontal_speed > 0.2:
+		var cadence: float = 5.2 if not running and not sprinting else 7.2 if running and not sprinting else 9.4
+		var amplitude: float = 0.010 if not running and not sprinting else 0.013 if running and not sprinting else 0.016
+		_camera_bob_phase = fposmod(_camera_bob_phase + delta * cadence, TAU)
+		target_offset.x = sin(_camera_bob_phase * 0.5) * amplitude * 0.24
+		target_offset.y = absf(sin(_camera_bob_phase)) * amplitude
+	else:
+		_camera_bob_phase = fposmod(_camera_bob_phase + delta * 1.25, TAU)
+		target_offset.y = sin(_camera_bob_phase) * 0.002
+	var blend: float = clampf(delta * 10.0, 0.0, 1.0)
+	camera_3d.position = camera_3d.position.lerp(_camera_base_position + target_offset, blend)
 
 
 func nyalakan_flash_burst() -> void:

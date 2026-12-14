@@ -491,6 +491,17 @@ func _sync_motor_camera_to_rider_head() -> void:
 	head_pivot.global_position = rider_head.global_position + head_forward * 0.36
 
 
+func set_last_safe_transform_to_current() -> void:
+	# The world controller calls this after restoring a checkpoint spawn.
+	# MotorController._ready runs before PrologWorldController applies the saved stage,
+	# so the initial scene transform must not remain the R-key recovery target.
+	_last_safe_transform = global_transform
+	velocity = Vector3.ZERO
+	kecepatan_saat_ini = 0.0
+	sudut_stang = 0.0
+	_gate_warning_active = false
+
+
 func _try_reset_motor() -> void:
 	if _reset_cooldown > 0.0 or absf(kecepatan_saat_ini) > 0.8 or sedang_transisi or sedang_cutscene_jalan:
 		if _reset_cooldown <= 0.0:

@@ -30,6 +30,7 @@ static func create_humanoid(
 	var hair := _material(hair_color, 1.0)
 	var shoe := _material(Color("#25272a"), 0.98)
 	var eye := _material(Color("#171719"), 0.8)
+	var eyebrow := _material(hair_color.darkened(0.08), 1.0)
 	var parcel := _material(Color("#a77f55"), 1.0)
 	var tape := _material(Color("#d6bd8d"), 0.95)
 
@@ -77,9 +78,21 @@ static func create_humanoid(
 		_add_box(head_pivot, "Poni", Vector3(0.0, 0.12, -0.16), Vector3(0.3, 0.1, 0.045), hair)
 		_add_box(head_pivot, "RambutBelakang", Vector3(0.0, -0.08, 0.145), Vector3(0.31, 0.32, 0.09), hair)
 	for side: float in [-1.0, 1.0]:
+		_add_sphere(head_pivot, "Telinga_%s" % int(side), Vector3(side * 0.178, -0.015, 0.0), 0.045, 0.105, skin_detail, Vector3(0.72, 1.0, 0.82))
 		_add_box(head_pivot, "Mata_%s" % int(side), Vector3(side * 0.068, 0.025, -0.165), Vector3(0.035, 0.045, 0.018), eye)
+		_add_box(head_pivot, "Alis_%s" % int(side), Vector3(side * 0.068, 0.066, -0.178), Vector3(0.052, 0.016, 0.018), eyebrow, Vector3(0.0, 0.0, -side * 0.08))
+		var eyelid := _add_box(head_pivot, "Eyelid_%s" % ("L" if side < 0.0 else "R"), Vector3(side * 0.068, 0.025, -0.185), Vector3(0.041, 0.05, 0.018), skin)
+		eyelid.scale.y = 0.015
 	_add_box(head_pivot, "Hidung", Vector3(0.0, -0.045, -0.181), Vector3(0.045, 0.055, 0.04), skin_detail)
 	_add_box(head_pivot, "Mulut", Vector3(0.0, -0.12, -0.17), Vector3(0.075, 0.018, 0.018), eye)
+
+	# Pak Darto has a distinct kopiah silhouette instead of sharing Raka's hair shape.
+	if character_name == "NPC_PakDarto":
+		var cap_material := _material(Color("#24282b"), 0.96)
+		_add_cylinder(head_pivot, "KopiahPakDarto", Vector3(0.0, 0.205, 0.018), 0.16, 0.12, cap_material, 8, 0.145)
+		_add_box(head_pivot, "LisKopiahPakDarto", Vector3(0.0, 0.16, -0.006), Vector3(0.285, 0.022, 0.285), _material(Color("#55504a"), 0.95))
+		_add_box(torso_pivot, "CelemekPakDarto", Vector3(0.0, 0.2, -0.181), Vector3(0.3, 0.42, 0.035), _material(Color("#443d34"), 0.98))
+		_add_box(torso_pivot, "SakuCelemekPakDarto", Vector3(0.0, 0.22, -0.203), Vector3(0.12, 0.1, 0.018), _material(Color("#75604b"), 0.98))
 
 	for side: float in [-1.0, 1.0]:
 		var side_name: String = "L" if side < 0.0 else "R"
@@ -136,12 +149,20 @@ static func create_humanoid(
 		_add_box(torso_pivot, "TasKurir", Vector3(0.0, 0.3, 0.205), Vector3(0.42, 0.54, 0.23), lower_cloth)
 		_add_box(torso_pivot, "PitaReflektifTas", Vector3(0.0, 0.39, 0.326), Vector3(0.36, 0.055, 0.018), accent)
 		_add_box(torso_pivot, "LogoTas", Vector3(0.0, 0.2, 0.326), Vector3(0.12, 0.1, 0.02), accent)
+		_add_box(torso_pivot, "TaliTasKurir", Vector3(0.0, 0.4, -0.176), Vector3(0.075, 0.72, 0.035), lower_cloth, Vector3(0.0, 0.0, -0.12))
+		_add_box(torso_pivot, "IDKurir", Vector3(-0.12, 0.47, -0.181), Vector3(0.16, 0.12, 0.025), accent)
+		_add_box(torso_pivot, "RadioKurir", Vector3(0.215, 0.52, -0.19), Vector3(0.11, 0.17, 0.065), shoe)
+		_add_box(torso_pivot, "AntenaRadioKurir", Vector3(0.235, 0.635, -0.19), Vector3(0.018, 0.095, 0.018), shoe, Vector3(0.0, 0.0, -0.08))
 
 	var package_node := _build_package(torso_pivot, "PaketBawaan", parcel, tape, Vector3(0.0, 0.16, -0.57), Vector3(0.38, 0.31, 0.3))
 	package_node.visible = false
 	var received_node := _build_package(torso_pivot, "PaketTerima", parcel, tape, Vector3(0.0, 0.16, -0.39), Vector3(0.38, 0.31, 0.3))
 	received_node.visible = false
 
+	root.set_meta("character_id", character_name)
+	root.add_to_group("human_visuals")
+	if not character_name.to_lower().contains("raka") and not character_name.to_lower().contains("kurir"):
+		root.add_to_group("npc_visuals")
 	root.set_script(ANIMATOR_SCRIPT)
 	_set_layers(root, visual_layer)
 	parent.add_child(root)

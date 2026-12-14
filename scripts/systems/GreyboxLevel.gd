@@ -235,6 +235,26 @@ func _lock_warehouse_from_interaction() -> void:
 	tween.finished.connect(_finish_warehouse_door_lock, CONNECT_ONE_SHOT)
 
 
+func restore_warehouse_lock_state() -> void:
+	if act_id != 1 or not prolog_mode or not MissionManager.gudang_sudah_digembok:
+		return
+	_warehouse_door_locked = true
+	if is_instance_valid(_warehouse_door_left):
+		_warehouse_door_left.position.x = -0.44
+		_warehouse_door_left.collision_layer = 1
+		_warehouse_door_left.collision_mask = 1
+	if is_instance_valid(_warehouse_door_right):
+		_warehouse_door_right.position.x = 0.44
+		_warehouse_door_right.collision_layer = 1
+		_warehouse_door_right.collision_mask = 1
+	if is_instance_valid(_warehouse_lock_prop):
+		_warehouse_lock_prop.collision_layer = 0
+		_warehouse_lock_prop.collision_mask = 0
+	if is_instance_valid(_warehouse_lock_visual):
+		_warehouse_lock_visual.visible = true
+		_warehouse_lock_visual.scale = Vector3.ONE
+
+
 func _finish_warehouse_door_lock() -> void:
 	if not is_instance_valid(_warehouse_door_left) or not is_instance_valid(_warehouse_door_right):
 		return

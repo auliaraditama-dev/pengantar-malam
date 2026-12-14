@@ -39,6 +39,9 @@ func _run_profile() -> void:
 	var draw_calls_samples: Array[float] = []
 	var render_objects_samples: Array[float] = []
 	var render_primitives_samples: Array[float] = []
+	var gpu_video_memory_samples: Array[float] = []
+	var gpu_texture_memory_samples: Array[float] = []
+	var gpu_buffer_memory_samples: Array[float] = []
 	var physics_active_samples: Array[float] = []
 	var previous_frame_usec: int = Time.get_ticks_usec()
 	for frame_index in range(SAMPLE_FRAMES):
@@ -51,18 +54,24 @@ func _run_profile() -> void:
 		draw_calls_samples.append(float(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 		render_objects_samples.append(float(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)))
 		render_primitives_samples.append(float(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
+		gpu_video_memory_samples.append(float(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) / 1048576.0)
+		gpu_texture_memory_samples.append(float(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)) / 1048576.0)
+		gpu_buffer_memory_samples.append(float(Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)) / 1048576.0)
 		physics_active_samples.append(float(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS)))
 
-	var counts: Dictionary = {"nodes": 0, "physics_bodies": 0, "collision_shapes": 0, "mesh_instances": 0}
+	var counts: Dictionary = {"nodes": 0, "physics_bodies": 0, "static_bodies": 0, "collision_shapes": 0, "mesh_instances": 0, "multimesh_instances": 0}
 	_count_scene_nodes(_scenario_root, counts)
 	frame_deltas_msec.sort()
 	process_samples_msec.sort()
 	physics_samples_msec.sort()
+	gpu_video_memory_samples.sort()
+	gpu_texture_memory_samples.sort()
+	gpu_buffer_memory_samples.sort()
 	var elapsed_msec: float = _sum(frame_deltas_msec)
 	var average_fps: float = float(SAMPLE_FRAMES) * 1000.0 / maxf(0.001, elapsed_msec)
 	var maximum_frame_msec: float = frame_deltas_msec.back() if not frame_deltas_msec.is_empty() else 0.0
 	var min_fps: float = 1000.0 / maxf(0.001, maximum_frame_msec)
-	var output_line: String = "P3_PROFILE|scenario=%s|samples=%d|avg_fps=%.2f|min_fps=%.2f|avg_frame_ms=%.4f|p95_frame_ms=%.4f|max_frame_ms=%.4f|process_mean_ms=%.4f|process_p95_ms=%.4f|physics_mean_ms=%.4f|physics_p95_ms=%.4f|memory_static_mb=%.2f|nodes=%d|physics_bodies=%d|collision_shapes=%d|mesh_instances=%d|physics_active_avg=%.2f|draw_calls_avg=%.2f|render_objects_avg=%.2f|render_primitives_avg=%.2f" % [
+	var output_line: String = "P3_PROFILE|scenario=%s|samples=%d|avg_fps=%.2f|min_fps=%.2f|avg_frame_ms=%.4f|p95_frame_ms=%.4f|max_frame_ms=%.4f|process_mean_ms=%.4f|process_p95_ms=%.4f|physics_mean_ms=%.4f|physics_p95_ms=%.4f|memory_static_mb=%.2f|gpu_video_mem_avg_mb=%.2f|gpu_video_mem_peak_mb=%.2f|gpu_texture_mem_avg_mb=%.2f|gpu_buffer_mem_avg_mb=%.2f|nodes=%d|physics_bodies=%d|static_bodies=%d|collision_shapes=%d|mesh_instances=%d|multimesh_instances=%d|physics_active_avg=%.2f|draw_calls_avg=%.2f|render_objects_avg=%.2f|render_primitives_avg=%.2f" % [
 		scenario,
 		SAMPLE_FRAMES,
 		average_fps,
@@ -75,10 +84,16 @@ func _run_profile() -> void:
 		_mean(physics_samples_msec),
 		_percentile_95(physics_samples_msec),
 		float(Performance.get_monitor(Performance.MEMORY_STATIC)) / 1048576.0,
+		_mean(gpu_video_memory_samples),
+		gpu_video_memory_samples.back() if not gpu_video_memory_samples.is_empty() else 0.0,
+		_mean(gpu_texture_memory_samples),
+		_mean(gpu_buffer_memory_samples),
 		counts["nodes"],
 		counts["physics_bodies"],
+		counts["static_bodies"],
 		counts["collision_shapes"],
 		counts["mesh_instances"],
+		counts["multimesh_instances"],
 		_mean(physics_active_samples),
 		_mean(draw_calls_samples),
 		_mean(render_objects_samples),
@@ -182,10 +197,14 @@ func _count_scene_nodes(node: Node, counts: Dictionary) -> void:
 	counts["nodes"] = int(counts["nodes"]) + 1
 	if node is PhysicsBody3D:
 		counts["physics_bodies"] = int(counts["physics_bodies"]) + 1
+	if node is StaticBody3D:
+		counts["static_bodies"] = int(counts["static_bodies"]) + 1
 	if node is CollisionShape3D or node is CollisionPolygon3D:
 		counts["collision_shapes"] = int(counts["collision_shapes"]) + 1
 	if node is MeshInstance3D:
 		counts["mesh_instances"] = int(counts["mesh_instances"]) + 1
+	if node is MultiMeshInstance3D:
+		counts["multimesh_instances"] = int(counts["multimesh_instances"]) + 1
 	for child: Node in node.get_children():
 		_count_scene_nodes(child, counts)
 

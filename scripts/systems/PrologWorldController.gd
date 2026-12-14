@@ -1,6 +1,9 @@
 extends Node3D
 
 const ROAD_STOP_SCRIPT: Script = preload("res://scripts/systems/PrologRoadStop.gd")
+const POS_RONDA_MOTOR_SPAWN_LOCAL: Vector3 = Vector3(2.8, 0.0, 4.5)
+const POS_RONDA_PLAYER_SPAWN_LOCAL: Vector3 = Vector3(0.0, 0.0, 4.5)
+const PLAYER_MOTOR_PARKING_DISTANCE: float = 2.0
 
 @onready var player: CharacterBody3D = $Player
 @onready var motor: CharacterBody3D = $MotorHonda
@@ -68,9 +71,13 @@ func _setup_langit_dan_cahaya_malam() -> void:
 	env.ambient_light_color = Color("#1e2638")
 	env.ambient_light_energy = 0.55
 	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_light_color = Color("#0c1018")
-	env.fog_density = 0.085
-	env.fog_sky_affect = 0.25
+	env.fog_density = 0.56
+	env.fog_depth_begin = 8.5
+	env.fog_depth_end = 25.0
+	env.fog_depth_curve = 1.25
+	env.fog_sky_affect = 0.18
 	world_env.environment = env
 
 	var moon_light: DirectionalLight3D = get_node_or_null("CahayaBulan") as DirectionalLight3D
@@ -95,27 +102,37 @@ func set_zone_visual_mood(zone_id: int) -> void:
 	var ambient_energy: float
 	var fog_color: Color
 	var fog_density: float
+	var fog_start: float
+	var fog_end: float
 	match zone_id:
 		1: # Gudang: bias baja kehijauan; neon tetap menjadi sumber kontras utama.
 			ambient_color = Color("#253236")
 			ambient_energy = 0.5
 			fog_color = Color("#11191c")
-			fog_density = 0.055
+			fog_density = 0.46
+			fog_start = 10.0
+			fog_end = 26.0
 		2: # Gang Bu Ratna: biru malam di luar, pendar TV dan lampu rumah lokal.
 			ambient_color = Color("#293449")
 			ambient_energy = 0.52
 			fog_color = Color("#0d121c")
-			fog_density = 0.06
+			fog_density = 0.54
+			fog_start = 9.0
+			fog_end = 25.0
 		3: # Sukamati: kabut biru lebih terasa, lampu pos tetap kuning redup.
 			ambient_color = Color("#24334a")
 			ambient_energy = 0.47
 			fog_color = Color("#0b1220")
-			fog_density = 0.075
+			fog_density = 0.66
+			fog_start = 7.5
+			fog_end = 23.5
 		4: # Rumah tua: nilai ambient terendah; flash dan lampu motor menjadi jangkar.
 			ambient_color = Color("#161b29")
 			ambient_energy = 0.4
 			fog_color = Color("#090d15")
-			fog_density = 0.09
+			fog_density = 0.76
+			fog_start = 6.5
+			fog_end = 21.5
 		_:
 			return
 	if _zone_mood_tween != null and _zone_mood_tween.is_running():
@@ -127,6 +144,8 @@ func set_zone_visual_mood(zone_id: int) -> void:
 	_zone_mood_tween.tween_property(env, "ambient_light_energy", ambient_energy, 1.4)
 	_zone_mood_tween.tween_property(env, "fog_light_color", fog_color, 1.4)
 	_zone_mood_tween.tween_property(env, "fog_density", fog_density, 1.4)
+	_zone_mood_tween.tween_property(env, "fog_depth_begin", fog_start, 1.4)
+	_zone_mood_tween.tween_property(env, "fog_depth_end", fog_end, 1.4)
 
 
 func _set_zone_mood_for_progress(progress: int) -> void:
@@ -149,16 +168,18 @@ func _pasangkan_lampu_gudang(pusat_gudang: Vector3, pos_motor: Vector3) -> void:
 	lampu_admin.name = "LampuMejaAdmin"
 	lampu_admin.position = pusat_gudang + Vector3(4.5, 2.6, 4.5)
 	lampu_admin.light_color = Color("#ffbe6b")
-	lampu_admin.light_energy = 1.5
-	lampu_admin.omni_range = 7.5
+	lampu_admin.light_energy = 1.2
+	lampu_admin.omni_range = 6.5
+	lampu_admin.shadow_enabled = false
 	add_child(lampu_admin)
 
 	var lampu_teras := OmniLight3D.new()
 	lampu_teras.name = "LampuKanopiGudang"
 	lampu_teras.position = pos_motor + Vector3(0.0, 3.2, 0.0)
 	lampu_teras.light_color = Color("#ffa84c")
-	lampu_teras.light_energy = 2.4
-	lampu_teras.omni_range = 10.5
+	lampu_teras.light_energy = 1.75
+	lampu_teras.omni_range = 8.0
+	lampu_teras.shadow_enabled = false
 	add_child(lampu_teras)
 
 
@@ -184,6 +205,7 @@ func _buat_tabung_neon(pos: Vector3, warna: Color, energi: float, jangkauan: flo
 	light.light_color = warna
 	light.light_energy = energi
 	light.omni_range = jangkauan
+	light.shadow_enabled = false
 	add_child(light)
 	if pos.z > 1.0:
 		var flicker := light.create_tween().set_loops()
@@ -378,6 +400,10 @@ func motor_di_balik_pembatas(z_target: float) -> bool:
 func _restore_checkpoint() -> void:
 	for zone: Node3D in [zona_gudang, zona_bu_ratna, zona_pos, zona_rumah]:
 		zone.call("deactivate")
+	if MissionManager.gudang_sudah_digembok:
+		# The warehouse builder reconstructs default-open door leaves on every scene load.
+		# Reapply the persisted mission state to visuals and collision before gameplay resumes.
+		zona_gudang.call("restore_warehouse_lock_state")
 	motor.remove_meta("motor_mogok")
 	motor.global_position = Vector3(2.8, 0.0, 11.0)
 	motor.global_rotation = Vector3.ZERO
@@ -403,11 +429,16 @@ func _restore_checkpoint() -> void:
 			motor.global_position = Vector3(-3.0, 0.0, -174.0)
 			_place_player_by_motor()
 		4:
-			motor.global_position = Vector3(5.0, 0.0, -340.0)
-			player.global_position = zona_pos.to_global(Vector3(0.0, 0.0, 4.5))
+			# Park on the open right shoulder of the Pos Ronda zone, clear of both signboards.
+			motor.global_position = zona_pos.to_global(POS_RONDA_MOTOR_SPAWN_LOCAL)
+			motor.global_rotation = Vector3(0.0, zona_pos.global_rotation.y, 0.0)
+			player.global_position = zona_pos.to_global(POS_RONDA_PLAYER_SPAWN_LOCAL)
+			player.global_rotation = Vector3(0.0, zona_pos.global_rotation.y, 0.0)
 			zona_pos.call("activate")
 		5:
-			motor.global_position = Vector3(5.0, 0.0, -340.0)
+			# Keep the bike at the same safe parking bay after the Pos Ronda event is complete.
+			motor.global_position = zona_pos.to_global(POS_RONDA_MOTOR_SPAWN_LOCAL)
+			motor.global_rotation = Vector3(0.0, zona_pos.global_rotation.y, 0.0)
 			_place_player_by_motor()
 		_:
 			motor.global_position = zona_rumah.to_global(Vector3(0.0, 0.0, 11.2))
@@ -419,10 +450,16 @@ func _restore_checkpoint() -> void:
 			zona_rumah.call("activate")
 			zona_rumah.call("restore_escape_state")
 	_update_road_barriers()
+	if motor.has_method("set_last_safe_transform_to_current"):
+		# MotorController._ready ran before this checkpoint-specific transform was applied.
+		# Make R recover to the restored location, never to the original warehouse spawn.
+		motor.call("set_last_safe_transform_to_current")
 
 
 func _place_player_by_motor() -> void:
-	player.global_position = motor.global_position + Vector3(-1.6, 0.0, 0.0)
+	var parking_offset: Vector3 = motor.global_basis * Vector3(-PLAYER_MOTOR_PARKING_DISTANCE, 0.0, 0.0)
+	player.global_position = motor.global_position + parking_offset
+	player.global_rotation = Vector3(0.0, motor.global_rotation.y, 0.0)
 
 
 func _on_prolog_stage_completed(stage: int) -> void:

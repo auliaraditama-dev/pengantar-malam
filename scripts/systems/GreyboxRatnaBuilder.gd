@@ -59,8 +59,9 @@ func _build_bu_ratna_zone() -> void:
 	porch_light.name = "LampuTerasBuRatna"
 	porch_light.position = Vector3(5.2, 2.8, 0.0)
 	porch_light.light_color = Color("#ffaa44")
-	porch_light.light_energy = 1.8
-	porch_light.omni_range = 9.0
+	porch_light.light_energy = 1.15
+	porch_light.omni_range = 7.0
+	porch_light.shadow_enabled = false
 	add_child(porch_light)
 	_make_visual_box("PapanGangHajiSomad", Vector3(5.48, 2.3, 3.5), Vector3(0.14, 0.78, 2.9), Color("#39443a"))
 	for gang_sign_z: float in [2.45, 4.55]:
@@ -361,8 +362,9 @@ func _build_ratna_alley_details() -> void:
 	alley_light.name = "LampuGangHajiSomad"
 	alley_light.position = Vector3(21.0, 2.9, 2.9)
 	alley_light.light_color = Color("#d99a58")
-	alley_light.light_energy = 0.62
-	alley_light.omni_range = 7.5
+	alley_light.light_energy = 0.48
+	alley_light.omni_range = 6.0
+	alley_light.shadow_enabled = false
 	add_child(alley_light)
 
 	# Kabel melintang dengan sedikit lendut memberi siluet gang permukiman Indonesia.

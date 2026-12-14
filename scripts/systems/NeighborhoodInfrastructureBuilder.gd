@@ -6,7 +6,7 @@ var geometry: NeighborhoodGeometryFactory
 var road_width: float
 var _left_power_poles: Array[Vector3] = []
 var _right_power_poles: Array[Vector3] = []
-var _cable_segment_index: int = 0
+var _cable_transforms: Array[Transform3D] = []
 var _mission_clearance_checker: Callable
 
 const MAX_POWER_CABLE_SPAN_METERS: float = 52.0
@@ -37,6 +37,28 @@ func build_power_pole(sisi: float, z_pos: float, lampu_nyala: bool, berkedip: bo
 	arm.material_override = geometry.create_material(Color("#4a4a4f"))
 	output_root.add_child(arm)
 
+	# Palang isolator sederhana memperjelas siluet tiang listrik desa.
+	var crossarm := MeshInstance3D.new()
+	crossarm.name = "PalangIsolator_%s" % suffix
+	var crossarm_mesh := BoxMesh.new()
+	crossarm_mesh.size = Vector3(1.22, 0.11, 0.16)
+	crossarm.mesh = crossarm_mesh
+	crossarm.position = Vector3(pos_x, 5.12, z_pos)
+	crossarm.material_override = geometry.create_material(Color("#514d46"), "res://assets/textures/world/weathered_wood.png")
+	output_root.add_child(crossarm)
+	for insulator_index in range(3):
+		var insulator := MeshInstance3D.new()
+		insulator.name = "Isolator_%s_%d" % [suffix, insulator_index]
+		var insulator_mesh := CylinderMesh.new()
+		insulator_mesh.top_radius = 0.075
+		insulator_mesh.bottom_radius = 0.11
+		insulator_mesh.height = 0.24
+		insulator_mesh.radial_segments = 5
+		insulator.mesh = insulator_mesh
+		insulator.position = Vector3(pos_x - 0.42 + float(insulator_index) * 0.42, 5.29, z_pos)
+		insulator.material_override = geometry.create_material(Color("#77766d"))
+		output_root.add_child(insulator)
+
 	if lampu_nyala:
 		build_street_light(Vector3(pos_x - (sisi * 0.8), 5.62, z_pos), berkedip, intensitas_lampu)
 
@@ -53,7 +75,7 @@ func build_street_light(pos_bohlam: Vector3, berkedip: bool = false, intensitas:
 	material.albedo_color = Color("#ffb35c")
 	material.emission_enabled = true
 	material.emission = Color("#ff9838")
-	material.emission_energy_multiplier = 2.2
+	material.emission_energy_multiplier = lerpf(0.9, 1.75, clampf(intensitas / 1.8, 0.0, 1.0))
 	bohlam.material_override = material
 	output_root.add_child(bohlam)
 
@@ -62,7 +84,8 @@ func build_street_light(pos_bohlam: Vector3, berkedip: bool = false, intensitas:
 	lampu.position = pos_bohlam - Vector3(0.0, 0.25, 0.0)
 	lampu.light_color = Color("#ff9d42")
 	lampu.light_energy = intensitas
-	lampu.omni_range = lerpf(7.5, 13.5, clampf(intensitas / 2.2, 0.0, 1.0))
+	lampu.omni_range = lerpf(6.8, 10.5, clampf(intensitas / 1.8, 0.0, 1.0))
+	lampu.shadow_enabled = false
 	output_root.add_child(lampu)
 	if berkedip:
 		var tween := lampu.create_tween().set_loops()
@@ -70,10 +93,12 @@ func build_street_light(pos_bohlam: Vector3, berkedip: bool = false, intensitas:
 		tween.tween_property(lampu, "light_energy", intensitas, 0.12)
 		tween.tween_interval(randf_range(1.2, 2.8))
 
+	if posmod(roundi(absf(pos_bohlam.z) / 24.0), 2) != 0:
+		return
 	var fireflies := GPUParticles3D.new()
 	fireflies.name = "LaronDiBawahLampu_%s" % suffix
 	fireflies.position = pos_bohlam + Vector3(0.0, -1.5, 0.0)
-	fireflies.amount = 8
+	fireflies.amount = 4
 	fireflies.lifetime = 2.2
 	var process_material := ParticleProcessMaterial.new()
 	process_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
@@ -83,8 +108,8 @@ func build_street_light(pos_bohlam: Vector3, berkedip: bool = false, intensitas:
 	process_material.gravity = Vector3(0.0, -0.04, 0.0)
 	process_material.initial_velocity_min = 0.08
 	process_material.initial_velocity_max = 0.28
-	process_material.scale_min = 0.45
-	process_material.scale_max = 1.0
+	process_material.scale_min = 0.32
+	process_material.scale_max = 0.72
 	process_material.color = Color("#d9efa0")
 	fireflies.process_material = process_material
 	var firefly_mesh := SphereMesh.new()
@@ -104,6 +129,7 @@ func build_street_light(pos_bohlam: Vector3, berkedip: bool = false, intensitas:
 
 
 func connect_power_lines() -> void:
+	_cable_transforms.clear()
 	for pole_side in range(2):
 		var pole_list: Array[Vector3] = _left_power_poles if pole_side == 0 else _right_power_poles
 		var ordered_poles: Array[Vector3] = pole_list.duplicate()
@@ -132,6 +158,7 @@ func connect_power_lines() -> void:
 					current.y -= sin(t * PI) * sag
 					build_power_cable(previous, current)
 					previous = current
+	_flush_power_cable_multimesh()
 
 
 func _span_crosses_mission_clearance(start_z: float, finish_z: float, side: float) -> bool:
@@ -148,17 +175,49 @@ func _span_crosses_mission_clearance(start_z: float, finish_z: float, side: floa
 
 
 func build_power_cable(start: Vector3, finish: Vector3) -> void:
-	var cable := MeshInstance3D.new()
-	cable.name = "KabelListrik_%04d" % _cable_segment_index
-	_cable_segment_index += 1
+	# Unit-cylinder instances are accumulated, then drawn in chunked MultiMeshes.
+	# No physics node is created for electrical cables.
 	var direction := finish - start
-	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = 0.022
-	cylinder.bottom_radius = 0.022
-	cylinder.height = direction.length()
-	cylinder.radial_segments = 5
-	cable.mesh = cylinder
-	cable.position = (start + finish) * 0.5
-	cable.quaternion = Quaternion(Vector3.UP, direction.normalized())
-	cable.material_override = geometry.create_material(Color("#20262b"))
-	output_root.add_child(cable)
+	var cable_length: float = direction.length()
+	if cable_length <= 0.001:
+		return
+	var cable_basis := Basis(Quaternion(Vector3.UP, direction / cable_length)).scaled(Vector3(1.0, cable_length, 1.0))
+	_cable_transforms.append(Transform3D(cable_basis, (start + finish) * 0.5))
+
+
+func _flush_power_cable_multimesh() -> void:
+	if _cable_transforms.is_empty():
+		return
+	var chunks: Dictionary = {}
+	for cable_transform: Transform3D in _cable_transforms:
+		var chunk_index: int = maxi(0, int(floor(absf(cable_transform.origin.z) / 80.0)))
+		if not chunks.has(chunk_index):
+			chunks[chunk_index] = []
+		var chunk_items: Array = chunks[chunk_index]
+		chunk_items.append(cable_transform)
+		chunks[chunk_index] = chunk_items
+	var cable_mesh := CylinderMesh.new()
+	cable_mesh.top_radius = 0.022
+	cable_mesh.bottom_radius = 0.022
+	cable_mesh.height = 1.0
+	cable_mesh.radial_segments = 5
+	var cable_material := geometry.create_material(Color("#20262b"))
+	for chunk_variant: Variant in chunks.keys():
+		var chunk_index: int = int(chunk_variant)
+		var chunk_transforms: Array = chunks[chunk_index]
+		var multi_mesh := MultiMesh.new()
+		multi_mesh.transform_format = MultiMesh.TRANSFORM_3D
+		multi_mesh.mesh = cable_mesh
+		multi_mesh.instance_count = chunk_transforms.size()
+		for transform_index in range(chunk_transforms.size()):
+			multi_mesh.set_instance_transform(transform_index, chunk_transforms[transform_index])
+		# Extra Z padding accounts for the half-length of spans crossing chunk boundaries.
+		var z_min: float = -float(chunk_index + 1) * 80.0 - 8.0
+		var z_max: float = -float(chunk_index) * 80.0 + 8.0
+		multi_mesh.custom_aabb = AABB(Vector3(-12.0, 4.4, z_min), Vector3(24.0, 3.5, z_max - z_min))
+		var cable_batch := MultiMeshInstance3D.new()
+		cable_batch.name = "KabelListrikBatch_%02d" % chunk_index
+		cable_batch.multimesh = multi_mesh
+		cable_batch.material_override = cable_material
+		cable_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		output_root.add_child(cable_batch)

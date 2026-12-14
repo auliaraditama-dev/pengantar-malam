@@ -11,19 +11,20 @@ func configure(root: Node3D) -> void:
 func build_ground_mist() -> void:
 	# Empat bank kabut memakai kepadatan dan ukuran berbeda agar jarak desa-ke-hutan terasa bertahap.
 	# Jumlah node tetap empat; variasi dilakukan lewat parameter partikel, bukan menambah emitter.
-	var particle_amounts: Array[int] = [10, 14, 18, 12]
-	var lifetimes: Array[float] = [7.5, 8.2, 9.0, 10.0]
+	var particle_amounts: Array[int] = [8, 12, 16, 18]
+	var lifetimes: Array[float] = [7.0, 8.0, 9.0, 10.0]
 	var extents: Array[Vector3] = [
-		Vector3(8.5, 0.24, 11.0),
-		Vector3(9.5, 0.28, 13.0),
-		Vector3(11.0, 0.34, 15.0),
-		Vector3(12.0, 0.38, 17.0)
+		Vector3(7.5, 0.22, 10.0),
+		Vector3(8.5, 0.26, 12.0),
+		Vector3(10.0, 0.32, 15.0),
+		Vector3(11.0, 0.36, 17.0)
 	]
-	var alphas: Array[float] = [0.055, 0.075, 0.095, 0.08]
+	var alphas: Array[float] = [0.045, 0.06, 0.078, 0.09]
+	var mist_z_positions: Array[float] = [-286.0, -388.0, -548.0, -646.0]
 	for bank_index in range(4):
 		var mist := GPUParticles3D.new()
 		mist.name = "KabutRendah_%d" % bank_index
-		mist.position = Vector3(0.0, 0.28 + float(bank_index) * 0.035, -270.0 - float(bank_index) * 78.0)
+		mist.position = Vector3(0.0, 0.25 + float(bank_index) * 0.04, mist_z_positions[bank_index])
 		mist.amount = particle_amounts[bank_index]
 		mist.lifetime = lifetimes[bank_index]
 		mist.speed_scale = 0.78 + float(bank_index) * 0.06

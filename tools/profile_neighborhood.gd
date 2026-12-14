@@ -29,10 +29,10 @@ func _run_probe() -> void:
 	process_samples_msec.sort()
 	physics_samples_msec.sort()
 	var environment: Node3D = world.get_node_or_null("LingkunganJalan") as Node3D
-	var counts: Dictionary = {"nodes": 0, "static_bodies": 0, "collision_shapes": 0, "mesh_instances": 0, "collisionless_static_bodies": 0}
+	var counts: Dictionary = {"nodes": 0, "static_bodies": 0, "collision_shapes": 0, "mesh_instances": 0, "multimesh_instances": 0, "collisionless_static_bodies": 0}
 	if environment != null:
 		_count_environment(environment, counts)
-	print("P2_PROFILE|build_ms=%.3f|process_mean_ms=%.4f|process_p95_ms=%.4f|physics_mean_ms=%.4f|physics_p95_ms=%.4f|nodes=%d|static_bodies=%d|collision_shapes=%d|meshes=%d|collisionless_static_bodies=%d" % [
+	print("P2_PROFILE|build_ms=%.3f|process_mean_ms=%.4f|process_p95_ms=%.4f|physics_mean_ms=%.4f|physics_p95_ms=%.4f|nodes=%d|static_bodies=%d|collision_shapes=%d|meshes=%d|multimesh_instances=%d|collisionless_static_bodies=%d" % [
 		build_msec,
 		_mean(process_samples_msec),
 		_percentile_95(process_samples_msec),
@@ -42,6 +42,7 @@ func _run_probe() -> void:
 		counts["static_bodies"],
 		counts["collision_shapes"],
 		counts["mesh_instances"],
+		counts["multimesh_instances"],
 		counts["collisionless_static_bodies"]
 	])
 	world.free()
@@ -63,6 +64,8 @@ func _count_environment(node: Node, counts: Dictionary) -> void:
 		counts["collision_shapes"] = int(counts["collision_shapes"]) + 1
 	if node is MeshInstance3D:
 		counts["mesh_instances"] = int(counts["mesh_instances"]) + 1
+	if node is MultiMeshInstance3D:
+		counts["multimesh_instances"] = int(counts["multimesh_instances"]) + 1
 	for child: Node in node.get_children():
 		_count_environment(child, counts)
 

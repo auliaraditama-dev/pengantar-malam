@@ -194,6 +194,7 @@ func build_house(sisi: float, z_pos: float, seed_idx: int, x_override: float = N
 		porch_light.light_color = Color("#ffca83")
 		porch_light.light_energy = 0.38
 		porch_light.omni_range = 4.8
+		porch_light.shadow_enabled = false
 		rumah.add_child(porch_light)
 	if lampu_menyala and seed_idx % 4 == 0:
 		var bollard_z := walkway_end - 0.42
@@ -210,6 +211,7 @@ func build_house(sisi: float, z_pos: float, seed_idx: int, x_override: float = N
 		bollard_light.light_color = Color("#ffca83")
 		bollard_light.light_energy = 0.24
 		bollard_light.omni_range = 3.6
+		bollard_light.shadow_enabled = false
 		rumah.add_child(bollard_light)
 
 	# Pagar depan terbelah di tengah untuk akses pejalan kaki.
@@ -339,6 +341,7 @@ func build_tree(sisi: float, z_pos: float, seed_idx: int) -> void:
 	trunk.material_override = bark_mat
 	batang_body.add_child(trunk)
 
+	var species: int = posmod(abs(seed_idx + (17 if sisi > 0.0 else 0)), 4)
 	for branch_index in range(3):
 		var branch := MeshInstance3D.new()
 		branch.name = "Cabang_%d" % branch_index
@@ -355,20 +358,77 @@ func build_tree(sisi: float, z_pos: float, seed_idx: int) -> void:
 		branch.material_override = bark_mat
 		pohon.add_child(branch)
 
-	var canopy_colors := [Color("#1c3329"), Color("#243b2b"), Color("#293f30"), Color("#304632")]
-	for leaf_index in range(5):
-		var canopy := MeshInstance3D.new()
-		canopy.name = "RumpunDaun_%d" % leaf_index
-		var sphere := SphereMesh.new()
-		sphere.radius = randf_range(1.1, 1.55)
-		sphere.height = sphere.radius * 1.55
-		sphere.radial_segments = 7
-		sphere.rings = 5
-		canopy.mesh = sphere
-		var angle := float(leaf_index) * TAU / 5.0
-		canopy.position = Vector3(cos(angle) * 0.72, 4.0 + randf_range(-0.45, 0.6), sin(angle) * 0.72)
-		canopy.material_override = geometry.create_material(canopy_colors[(seed_idx + leaf_index) % canopy_colors.size()])
-		pohon.add_child(canopy)
+	var canopy_colors: Array[Color] = [Color("#1c3329"), Color("#243b2b"), Color("#293f30"), Color("#304632")]
+	match species:
+		0:
+			# Broadleaf: irregular clustered crowns, the baseline village silhouette.
+			for leaf_index in range(5):
+				var canopy := MeshInstance3D.new()
+				canopy.name = "RumpunDaun_%d" % leaf_index
+				var sphere := SphereMesh.new()
+				sphere.radius = randf_range(1.1, 1.55)
+				sphere.height = sphere.radius * 1.55
+				sphere.radial_segments = 7
+				sphere.rings = 5
+				canopy.mesh = sphere
+				var leaf_angle := float(leaf_index) * TAU / 5.0
+				canopy.position = Vector3(cos(leaf_angle) * 0.72, 4.0 + randf_range(-0.45, 0.6), sin(leaf_angle) * 0.72)
+				canopy.material_override = geometry.create_material(canopy_colors[(seed_idx + leaf_index) % canopy_colors.size()])
+				pohon.add_child(canopy)
+		1:
+			# Palm-like tree: fan-shaped low-poly fronds make a narrow vertical silhouette.
+			for frond_index in range(7):
+				var frond := MeshInstance3D.new()
+				frond.name = "PelepahPalem_%d" % frond_index
+				var frond_mesh := BoxMesh.new()
+				frond_mesh.size = Vector3(1.85, 0.07, 0.22)
+				frond.mesh = frond_mesh
+				var frond_angle := float(frond_index) * TAU / 7.0
+				frond.position = Vector3(cos(frond_angle) * 0.62, 4.42, sin(frond_angle) * 0.62)
+				frond.rotation.y = frond_angle
+				frond.rotation.z = deg_to_rad(-17.0 - float(frond_index % 3) * 5.0)
+				frond.material_override = geometry.create_material(canopy_colors[(seed_idx + frond_index) % canopy_colors.size()])
+				pohon.add_child(frond)
+		2:
+			# Banana-like cluster: broad leaves and two thin secondary stems.
+			for stem_index in range(2):
+				var secondary_stem := MeshInstance3D.new()
+				secondary_stem.name = "BatangPisangSekunder_%d" % stem_index
+				var stem_mesh := CylinderMesh.new()
+				stem_mesh.top_radius = 0.12
+				stem_mesh.bottom_radius = 0.18
+				stem_mesh.height = 2.5
+				stem_mesh.radial_segments = 5
+				secondary_stem.mesh = stem_mesh
+				secondary_stem.position = Vector3(-0.48 + float(stem_index) * 0.96, 1.25, 0.18)
+				secondary_stem.material_override = bark_mat
+				pohon.add_child(secondary_stem)
+			for leaf_index in range(6):
+				var leaf := MeshInstance3D.new()
+				leaf.name = "DaunPisang_%d" % leaf_index
+				var leaf_mesh := BoxMesh.new()
+				leaf_mesh.size = Vector3(2.0, 0.055, 0.34)
+				leaf.mesh = leaf_mesh
+				var leaf_angle := float(leaf_index) * TAU / 6.0
+				leaf.position = Vector3(cos(leaf_angle) * 0.34, 3.0 + float(leaf_index % 2) * 0.36, sin(leaf_angle) * 0.34)
+				leaf.rotation.y = leaf_angle
+				leaf.rotation.z = deg_to_rad(-24.0 + float(leaf_index % 3) * 7.0)
+				leaf.material_override = geometry.create_material(canopy_colors[(seed_idx + leaf_index + 1) % canopy_colors.size()])
+				pohon.add_child(leaf)
+		_:
+			# Tall tapered crown: a sparse forest/conifer-like mass to break up the skyline.
+			for crown_index in range(4):
+				var crown := MeshInstance3D.new()
+				crown.name = "TajukRuncing_%d" % crown_index
+				var cone := CylinderMesh.new()
+				cone.top_radius = 0.04
+				cone.bottom_radius = 1.18 - float(crown_index) * 0.16
+				cone.height = 1.72
+				cone.radial_segments = 6
+				crown.mesh = cone
+				crown.position.y = 2.8 + float(crown_index) * 0.72
+				crown.material_override = geometry.create_material(canopy_colors[(seed_idx + crown_index + 2) % canopy_colors.size()])
+				pohon.add_child(crown)
 
 	# Akar permukaan dan rumput rendah mengikat pohon ke tanah.
 	for root_index in range(3):

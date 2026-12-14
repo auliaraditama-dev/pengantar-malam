@@ -162,3 +162,52 @@ Tekstur dan audio yang dipakai game tersimpan di `assets/`, tetapi catatan repos
 ### Kompatibilitas
 
 Nama node gameplay seperti `HeadPivot`, `StangPivot`, `LampuDepan`, `SlotPaket`, `PosisiTurun`, node pintu, ID paket, trigger, raycast dan checkpoint dipertahankan. `MotorVisualEnhancer.gd` hanya menambah anak visual tanpa collider baru. Rambu/etalase menggunakan collision layer interaksi terpisah agar tidak menjadi penghalang gerak pemain.
+
+
+## Fase 6.2 — Environmental Props
+
+Art pass tahap ini menambahkan halte sederhana Desa Sukamati, tempat sampah, pagar kayu lapuk, puing tepi hutan, serta detail palang dan isolator pada tiang listrik. Properti tambahan bersifat visual-only dan tidak menambahkan collision atau trigger gameplay. Rincian implementasi ada di [docs/phase6.2-environmental-props.md](docs/phase6.2-environmental-props.md).
+
+
+## Fase 6.3–6.4 — Vegetation & Lighting Atmosphere
+
+- Variasi pohon prosedural: broadleaf, palm-like, banana-like, dan tajuk runcing; collider batang yang sudah ada dipertahankan.
+- Vegetasi pinggir jalan dibuat dengan MultiMesh per-segmen, memiliki AABB culling eksplisit, visual-only, dan dilewati pada bukaan akses serta area misi.
+- Lampu jalan memakai jangkauan/intensitas lebih terkendali, tanpa shadow map per lampu; partikel kunang-kunang dikurangi.
+- Atmosfer malam memakai depth fog jarak dekat yang berubah per zona misi; kabut rendah ditempatkan lebih jauh dari landmark misi dan lebih rapat menuju hutan.
+- Renderer tetap GL Compatibility; volumetric fog tidak digunakan.
+
+
+### Fase 6.3–6.4 — Vegetation & Lighting polish
+
+Variasi vegetasi PSX dan kepadatan bertahap menuju hutan ditambahkan dengan MultiMesh per segmen. Pencahayaan jalan, teras, warung, gang, dan gudang diseimbangkan; kabut kedalaman diatur untuk GL Compatibility. Detail pengujian runtime tercatat di `docs/phase6.3-6.4-vegetation-lighting.md`.
+
+
+## Fase 6.5–6.6 — Environmental Storytelling & Optimization
+
+- Rumah kosong di samping pos ronda dan Rumah Tua tetap memakai builder misi yang sudah ada; tidak dibuat bangunan duplikat dan tidak diubah interaksi atau ghost state.
+- Vinyet baru di bahu luar hutan menambahkan motor bebek terlantar, peti terbuka, jeriken, sandal, dan jejak samar. Seluruh bagian vinyet bersifat visual-only, tanpa `StaticBody3D`, `CollisionShape3D`, `Area3D`, atau trigger baru. Lokasinya tetap tunduk pada pemeriksaan bukaan jalan dan mission clearance.
+- Detail paku reflektor, nat paving, kisi, slot drainase, lumut trotoar, serta kabel listrik digabung ke `MultiMesh` per chunk 80 m. Pembagian chunk menjaga culling lokal dan tidak membuat satu MultiMesh sepanjang seluruh rute.
+- Kamera pemain, motor, dan cutscene tetap menggunakan `far = 26.0`; jarak pandang tidak diperlebar. Render count, draw calls, primitives, CPU frame time, physics time, node, collision, mesh, dan MultiMesh tersedia melalui `tools/profile_release.ps1`.
+- Tidak ada collision gameplay atau collision pohon yang dihapus. Optimasi ini memadatkan objek render dekoratif, bukan menyederhanakan collider level.
+- Pengukuran GPU time dan FPS pada perangkat target harus dijalankan lewat profile windowed; pemeriksaan statis tidak dapat membuktikan performa runtime.
+
+Detail implementasi dan batas validasi tercatat di [docs/phase6.5-6.6-environmental-storytelling-optimization.md](docs/phase6.5-6.6-environmental-storytelling-optimization.md).
+
+
+## Perbaikan Save/Continue dan pemulihan motor
+
+- Saat checkpoint dimuat, `PrologWorldController` menyelaraskan transform keselamatan motor dengan posisi hasil restore. Tombol R tidak lagi memakai transform awal `MotorHonda.tscn` yang tercatat sebelum checkpoint diterapkan.
+- Pada stage Pos Ronda (progress 4 dan 5), motor diparkir di sisi kanan zona pada jarak sekitar 2,8 m dari titik spawn pemain awal, menjauhi dua papan pengumuman dan tiang penyangganya. Pada progress 5, pemain ditempatkan 2,0 m di samping motor.
+- Saat save dilanjutkan, `GreyboxLevel` menerapkan ulang posisi daun pintu, collision, dan visual gembok gudang dari `MissionManager.gudang_sudah_digembok`. Save schema tetap sama; save lama tetap kompatibel.
+- Perbaikan tidak mengubah progres misi, manifest paket, trigger kedatangan, collision papan, atau sistem checkpoint.
+- Parser/runtime Godot dan regression gameplay tetap perlu dijalankan pada instalasi Godot 4.7.2 karena executable engine tidak tersedia dalam lingkungan patch ini.
+
+
+## Fase 7 — People & Player Polish
+
+- Humanoid prosedural mendapat detail wajah low-poly (telinga, alis, dan kelopak mata) serta blink dan mikro-gerak idle. Pak Darto mendapat kopiah dan celemek; atribut Raka dilengkapi tali tas, ID kurir, dan radio.
+- Kamera first-person Raka mendapat bob ringan yang mengikuti cadence berjalan/berlari dan kembali ke gerak idle minimal saat diam.
+- Rig tetap visual-only. Nilai gerak, collision, mount/dismount motor, raycast interaksi, paket, misi, checkpoint, dan schema save tidak diubah. NPC Pos Ronda tetap tidak ditambah agar suasana lokasi kosong tetap terjaga.
+- Rincian implementasi dan checklist pengujian ada di [docs/phase7-people-player.md](docs/phase7-people-player.md).
+- Pengujian parser dan gameplay runtime tetap memerlukan Godot 4.7.2; pemeriksaan statis saja belum membuktikan kompatibilitas runtime.

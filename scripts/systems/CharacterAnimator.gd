@@ -25,6 +25,9 @@ var _walk_route_pause: float = 1.0
 var _walk_pause_remaining: float = 0.0
 var _player_head_pitch: float = 0.0
 var _player_head_controlled: bool = false
+var _blink_timer: float = 3.0
+var _blink_progress: float = -1.0
+const BLINK_DURATION: float = 0.17
 
 @onready var rig: Node3D = $Rig
 @onready var torso: Node3D = $Rig/TorsoPivot
@@ -48,10 +51,17 @@ var _player_head_controlled: bool = false
 @onready var right_ankle: Node3D = $Rig/HipPivot/Leg_R/Knee/LowerLegPivot/Ankle
 @onready var held_package: MeshInstance3D = $Rig/TorsoPivot/PaketBawaan
 @onready var received_package: MeshInstance3D = $Rig/TorsoPivot/PaketTerima
+@onready var left_eyelid: MeshInstance3D = $Rig/TorsoPivot/HeadPivot/Eyelid_L
+@onready var right_eyelid: MeshInstance3D = $Rig/TorsoPivot/HeadPivot/Eyelid_R
 
 
 func _ready() -> void:
 	_phase = float(abs(hash(name)) % 1000) * TAU / 1000.0
+	_blink_timer = 2.2 + float(abs(hash(name + "_blink")) % 240) / 100.0
+	if is_instance_valid(left_eyelid):
+		left_eyelid.scale.y = 0.015
+	if is_instance_valid(right_eyelid):
+		right_eyelid.scale.y = 0.015
 	set_process(true)
 
 
@@ -132,6 +142,7 @@ func get_torso_pivot() -> Node3D:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_update_blink(delta)
 	_update_player_reaction()
 	_update_walk_route(delta)
 	if _action_remaining > 0.0:
@@ -139,6 +150,31 @@ func _process(delta: float) -> void:
 		if _action_remaining <= 0.0:
 			_action = ""
 	_apply_pose(delta)
+
+
+func _update_blink(delta: float) -> void:
+	if _blink_progress < 0.0:
+		_blink_timer -= delta
+		if _blink_timer <= 0.0:
+			_blink_progress = 0.0
+			return
+		return
+
+	_blink_progress += delta
+	var progress: float = clampf(_blink_progress / BLINK_DURATION, 0.0, 1.0)
+	var closure: float = sin(progress * PI)
+	var lid_scale: float = lerpf(0.015, 1.0, closure)
+	if is_instance_valid(left_eyelid):
+		left_eyelid.scale.y = lid_scale
+	if is_instance_valid(right_eyelid):
+		right_eyelid.scale.y = lid_scale
+	if progress >= 1.0:
+		_blink_progress = -1.0
+		_blink_timer = randf_range(2.6, 5.2)
+		if is_instance_valid(left_eyelid):
+			left_eyelid.scale.y = 0.015
+		if is_instance_valid(right_eyelid):
+			right_eyelid.scale.y = 0.015
 
 
 func _apply_pose(delta: float) -> void:
@@ -166,6 +202,9 @@ func _apply_pose(delta: float) -> void:
 
 	# Breathing and small gaze shifts keep idle characters from sharing one frozen pose.
 	torso_pose.x = sin(t * 1.35) * 0.012
+	if movement_scale <= 0.0 and not is_seated and animation_state != "ride":
+		torso_pose.z = sin(t * 0.72) * 0.008
+		hip_pose.z = sin(t * 0.58) * 0.006
 	head_pose.y = 0.0 if _player_head_controlled else sin(t * 0.43) * 0.045 + _look_yaw
 	head_pose.x = _player_head_pitch if _player_head_controlled else sin(t * 0.71) * 0.018
 	left_arm_pose.z = -0.05
