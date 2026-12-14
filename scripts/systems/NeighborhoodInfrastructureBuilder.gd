@@ -7,12 +7,16 @@ var road_width: float
 var _left_power_poles: Array[Vector3] = []
 var _right_power_poles: Array[Vector3] = []
 var _cable_segment_index: int = 0
+var _mission_clearance_checker: Callable
+
+const MAX_POWER_CABLE_SPAN_METERS: float = 52.0
 
 
-func configure(root: Node3D, geometry_factory: NeighborhoodGeometryFactory, width: float) -> void:
+func configure(root: Node3D, geometry_factory: NeighborhoodGeometryFactory, width: float, clearance_checker: Callable = Callable()) -> void:
 	output_root = root
 	geometry = geometry_factory
 	road_width = width
+	_mission_clearance_checker = clearance_checker
 
 
 func build_power_pole(sisi: float, z_pos: float, lampu_nyala: bool, berkedip: bool = false, intensitas_lampu: float = 2.2) -> void:
@@ -105,8 +109,15 @@ func connect_power_lines() -> void:
 		var ordered_poles: Array[Vector3] = pole_list.duplicate()
 		ordered_poles.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.z > b.z)
 		for index in range(ordered_poles.size() - 1):
-			# Do not bridge the intentionally open road segments around mission areas.
-			if absf(ordered_poles[index + 1].z - ordered_poles[index].z) > 36.0:
+			var span_start_z: float = ordered_poles[index].z
+			var span_finish_z: float = ordered_poles[index + 1].z
+			var span_length: float = absf(span_finish_z - span_start_z)
+			# Tiang normal berjarak 48 m pada sisi jalan yang sama. Hubungkan bentangan
+			# tersebut, tetapi tetap kosongkan seluruh span yang melintasi zona misi.
+			if span_length > MAX_POWER_CABLE_SPAN_METERS:
+				continue
+			var side_value: float = -1.0 if pole_side == 0 else 1.0
+			if _span_crosses_mission_clearance(span_start_z, span_finish_z, side_value):
 				continue
 			var start := ordered_poles[index] + Vector3(0, 0.2, 0)
 			var finish := ordered_poles[index + 1] + Vector3(0, 0.2, 0)
@@ -121,6 +132,19 @@ func connect_power_lines() -> void:
 					current.y -= sin(t * PI) * sag
 					build_power_cable(previous, current)
 					previous = current
+
+
+func _span_crosses_mission_clearance(start_z: float, finish_z: float, side: float) -> bool:
+	if not _mission_clearance_checker.is_valid():
+		return false
+	var span_length: float = absf(finish_z - start_z)
+	var sample_count: int = maxi(1, ceili(span_length / 4.0))
+	for sample_index in range(sample_count + 1):
+		var t: float = float(sample_index) / float(sample_count)
+		var sample_z: float = lerpf(start_z, finish_z, t)
+		if bool(_mission_clearance_checker.call(sample_z, side)):
+			return true
+	return false
 
 
 func build_power_cable(start: Vector3, finish: Vector3) -> void:

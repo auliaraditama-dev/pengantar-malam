@@ -10,7 +10,8 @@ const OLD_HOUSE_MODEL_SHELL_NAMES: Array[String] = [
 	"LantaiRuangTamu", "LantaiLorongDapur", "TerasDepanRumah", "AtapPlafonRumahTua",
 	"DindingDepanKiriRumahTua", "DindingDepanKananRumahTua", "AmbangAtasPintuRumahTua",
 	"DindingKiri", "DindingKanan", "DindingBelakangKiri", "DindingBelakangKanan",
-	"LorongKiri", "LorongKanan", "DindingDapurKiri", "DindingDapurKanan"
+	"LorongKiri", "LorongKanan", "DindingDapurKiri", "DindingDapurKanan",
+	"DindingEkstensiSampingKiri", "DindingEkstensiSampingKanan"
 ]
 
 var level_owner: Node3D

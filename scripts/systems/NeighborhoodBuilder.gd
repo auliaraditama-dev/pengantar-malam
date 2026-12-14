@@ -37,7 +37,7 @@ func _ready() -> void:
 	_residential_builder = NeighborhoodResidentialBuilder.new()
 	_residential_builder.configure(self, _geometry_factory, lebar_jalan, warna_dinding, tekstur_dinding_path, tekstur_genteng_path, model_pohon_path)
 	_infrastructure_builder = NeighborhoodInfrastructureBuilder.new()
-	_infrastructure_builder.configure(self, _geometry_factory, lebar_jalan)
+	_infrastructure_builder.configure(self, _geometry_factory, lebar_jalan, Callable(self, "_berada_di_area_khusus"))
 	_roadside_builder = NeighborhoodRoadsideBuilder.new()
 	_roadside_builder.configure(self, _geometry_factory, panjang_jalan_z, lebar_jalan, tekstur_aspal_path, Callable(self, "_on_environment_prop_interacted"))
 	_atmosphere_builder = NeighborhoodAtmosphereBuilder.new()

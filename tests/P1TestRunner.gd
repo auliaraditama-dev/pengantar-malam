@@ -53,6 +53,7 @@ func _run_suite() -> void:
 	await get_tree().process_frame
 	_check_warehouse_environment(world.get_node_or_null("Zona1_GudangEkspedisi") as Node3D)
 	_check_ratna_environment(world.get_node_or_null("Zona2_GangKontrakan") as Node3D, world)
+	_check_village_environment(world.get_node_or_null("Zona3_PosRonda") as Node3D)
 	_check_neighborhood_build_snapshot(world.get_node("LingkunganJalan"))
 	_check(world.get_node_or_null("Player") is CharacterBody3D, "PrologWorld player reference resolves")
 	_check(world.get_node_or_null("MotorHonda") is CharacterBody3D, "PrologWorld motorcycle reference resolves")
@@ -206,6 +207,64 @@ func _check_ratna_environment(ratna_zone: Node3D, world: Node3D) -> void:
 		_check(decoration is MeshInstance3D and not _contains_collision_object(decoration), "%s is a visual-only environment detail" % decorative_name)
 
 
+func _check_village_environment(village_zone: Node3D) -> void:
+	_check(village_zone != null, "Sukamati village mission zone resolves")
+	if village_zone == null:
+		return
+	var builder := village_zone.get_node_or_null("LevelEnvironmentBuilder") as GreyboxLevelBuilder
+	_check(builder != null and builder.act_id == 3, "Sukamati environment builder resolves for act 3")
+	if builder == null:
+		return
+
+	var platform := builder.get_node_or_null("PanggungPosRonda") as StaticBody3D
+	_check(platform != null and _has_active_collision_shape(platform), "Ronda platform keeps its original walkable collision")
+	var roof := builder.get_node_or_null("AtapPosRonda") as MeshInstance3D
+	_check(roof != null and not _contains_collision_object(roof), "Ronda roof is visual-only without a physics wrapper")
+	var table := builder.get_node_or_null("MejaPosRondaKosong") as MeshInstance3D
+	_check(table != null and not _contains_collision_object(table), "Ronda table is visual-only without an unnecessary collider")
+	var village_sign := builder.get_node_or_null("PapanJalan") as MeshInstance3D
+	_check(village_sign != null and not _contains_collision_object(village_sign), "Village sign is visual-only while its interaction hitbox stays separate")
+	var sign_interaction := builder.get_node_or_null("PapanJalanInteract") as StaticBody3D
+	_check(sign_interaction != null and sign_interaction.get("interaction_id") == "road_sign", "Village sign retains its road_sign interaction")
+	if sign_interaction != null:
+		_check(not sign_interaction.visible and _has_active_collision_shape(sign_interaction), "Village sign keeps its hidden interaction-only collider")
+		_check(sign_interaction.is_connected("interacted", Callable(village_zone, "_on_prop_interacted")), "Village sign remains connected to its story handler")
+
+	var warning_interaction := builder.get_node_or_null("InteraksiPapanPeringatanPosRonda") as StaticBody3D
+	_check(warning_interaction != null and warning_interaction.get("interaction_id") == "inspect_warning_board", "Landslide warning keeps its original interaction ID")
+	if warning_interaction != null:
+		_check(not warning_interaction.visible and _has_active_collision_shape(warning_interaction), "Warning sign interaction remains a separate hidden hitbox")
+		_check(warning_interaction.is_connected("interacted", Callable(village_zone, "_on_prop_interacted")), "Warning sign remains connected to its story handler")
+
+	var radio := builder.get_node_or_null("RadioPos") as Node3D
+	_check(radio != null and not _contains_collision_object(radio), "Ronda radio and all its details remain visual-only")
+	var roof_gutter := builder.get_node_or_null("TalangAirPosRonda") as MeshInstance3D
+	_check(roof_gutter != null and not _contains_collision_object(roof_gutter), "Ronda gutter is decorative and collision-free")
+	var roof_brace := builder.find_child("PengakuDiagonalPos_-1.45_-3.45", true, false) as MeshInstance3D
+	_check(roof_brace != null and not _contains_collision_object(roof_brace), "Ronda structural brace is visual-only")
+
+	var abandoned_house := builder.get_node_or_null("RumahWargaKosong") as Node3D
+	_check(abandoned_house != null, "Sukamati abandoned house keeps its original scene root")
+	if abandoned_house != null:
+		var house_door := abandoned_house.get_node_or_null("PintuRumahKosong") as StaticBody3D
+		_check(house_door != null and house_door.get("interaction_id") == "inspect_empty_house", "Abandoned house retains its inspection interaction")
+		_check(house_door != null and _has_active_collision_shape(house_door), "Abandoned-house door keeps its intended collision")
+		if house_door != null:
+			_check(house_door.is_connected("interacted", Callable(village_zone, "_on_prop_interacted")), "Abandoned-house inspection remains connected to its story handler")
+		for visual_name in ["TalangAirRumahKosong", "PipaTalangRumahKosong_-1", "LumutFasadRumahKosong_-1.0", "RumputLiarRumahKosong_-1_0"]:
+			var visual := abandoned_house.find_child(visual_name, true, false)
+			_check(visual is MeshInstance3D and not _contains_collision_object(visual), "%s remains visual-only on the abandoned house" % visual_name)
+
+	var roof_ghost := builder.get("roof_ghost") as CharacterBody3D
+	_check(roof_ghost != null and roof_ghost == builder.get_node_or_null("GhostAtap"), "GhostAtap keeps its builder-owned node reference")
+	if roof_ghost != null:
+		_check(roof_ghost.position.is_equal_approx(Vector3(4.65, 3.86, -4.55)), "GhostAtap preserves its original rooftop position")
+		_check(roof_ghost.visible and not roof_ghost.is_physics_processing(), "GhostAtap remains visible but dormant until the story activates it")
+		_check(roof_ghost.get_child_count() == 25, "GhostAtap keeps its original procedural visual hierarchy")
+	var ghost_backlight := builder.get_node_or_null("SorotBelakangGhostAtap") as SpotLight3D
+	_check(ghost_backlight != null and not ghost_backlight.shadow_enabled, "GhostAtap readability uses one low-cost non-shadow spotlight")
+
+
 func _has_active_collision_shape(body: CollisionObject3D) -> bool:
 	for child: Node in body.get_children():
 		if child is CollisionShape3D:
@@ -266,11 +325,11 @@ func _check_neighborhood_build_snapshot(neighborhood: Node) -> void:
 		"collisionless_static_bodies": 0
 	}
 	_count_neighborhood_node_types(neighborhood, counts)
-	_check(neighborhood.get_child_count() == 813, "Neighborhood direct-child hierarchy stays unchanged")
-	_check(int(counts["nodes"]) == 5229, "Neighborhood removes wrapper nodes from collisionless decorations")
+	_check(neighborhood.get_child_count() == 993, "Neighborhood adds deterministic 48 m cable spans without altering other builder order")
+	_check(int(counts["nodes"]) == 5409, "Neighborhood node total reflects the additional connected cable segments")
 	_check(int(counts["StaticBody3D"]) == 247, "Neighborhood keeps only static bodies that need collision")
 	_check(int(counts["CollisionShape3D"]) == 247, "Neighborhood collision-shape count remains unchanged")
-	_check(int(counts["MeshInstance3D"]) == 4459, "Neighborhood preserves every visual mesh without collision wrappers")
+	_check(int(counts["MeshInstance3D"]) == 4639, "Neighborhood mesh total reflects the additional connected cable segments")
 	_check(int(counts["collisionless_static_bodies"]) == 0, "Neighborhood has no static body without a collision shape")
 	var road_marking: MeshInstance3D = neighborhood.get_node_or_null("GarisJalan_00") as MeshInstance3D
 	_check(road_marking != null, "Decorative road marking is a visual-only mesh")
@@ -282,6 +341,12 @@ func _check_neighborhood_build_snapshot(neighborhood: Node) -> void:
 	_check(int(counts["GPUParticles3D"]) == 15, "Neighborhood particle count stays unchanged")
 	_check(int(counts["AudioStreamPlayer3D"]) == 1, "Neighborhood ambience node count stays unchanged")
 	_check(int(counts["Label3D"]) == 39, "Neighborhood 3D label count stays unchanged")
+	var power_cable_segments := neighborhood.find_children("KabelListrik_*", "MeshInstance3D", true, false)
+	_check(power_cable_segments.size() == 204, "Power lines connect normal 48 m pole spans while skipping mission clearances")
+	var mist_emitters := neighborhood.find_children("KabutRendah_*", "GPUParticles3D", true, false)
+	_check(mist_emitters.size() == 4, "Ground mist keeps four stable emitter nodes")
+	if mist_emitters.size() == 4:
+		_check((mist_emitters[0] as GPUParticles3D).amount == 10 and (mist_emitters[1] as GPUParticles3D).amount == 14 and (mist_emitters[2] as GPUParticles3D).amount == 18 and (mist_emitters[3] as GPUParticles3D).amount == 12, "Ground mist uses deterministic depth-specific density profiles")
 	_check(neighborhood.get_node_or_null("WarungPakDarto") != null, "Roadside stall keeps its expected scene path")
 	_check(neighborhood.get_node_or_null("HalamanRumahTua") != null, "Old-house approach keeps its expected scene path")
 	var sign_interaction: StaticBody3D = neighborhood.get_node_or_null("Rambu_GANGHAJISOMAD/InteraksiRambu") as StaticBody3D
@@ -430,6 +495,7 @@ func _run_prolog_escape_integration() -> void:
 	var motor: CharacterBody3D = world.get_node("MotorHonda") as CharacterBody3D
 	var breakdown_area: Area3D = world.get_node("CutsceneMogokArea") as Area3D
 	var old_house: Node3D = world.get_node("Zona4_RumahTua") as Node3D
+	await _check_old_house_perimeter(old_house, world)
 	var ending_callback: Callable = Callable(self, "_on_ending_requested")
 	_ending_signal_count = 0
 	GameManager.ending_requested.connect(ending_callback)
@@ -473,6 +539,7 @@ func _run_prolog_escape_integration() -> void:
 	old_house.call("_on_prop_interacted", kitchen_door)
 	var ghost: CharacterBody3D = old_house.get("ghost") as CharacterBody3D
 	_check(int(old_house.get("jumlah_dobrakan")) == 3, "Three door hits unlock the escape route")
+	_check(kitchen_door.is_queued_for_deletion(), "Kitchen door collision node is removed after the third hit")
 	_check(bool(old_house.get("_boleh_akhiri_di_jalan")), "Escape route enables the road safe zone")
 	_check(ghost != null and bool(ghost.get("is_chasing")), "The ghost keeps chasing during the escape")
 	_check(int(MissionManager.get("prolog_progress")) == 6, "Breaking the kitchen door cannot skip stage 7")
@@ -516,6 +583,131 @@ func _run_prolog_escape_integration() -> void:
 	restored_world.queue_free()
 	await get_tree().process_frame
 	GameManager.call("reset_semua_progres")
+
+
+func _check_old_house_perimeter(old_house: Node3D, world: Node3D) -> void:
+	_check(old_house != null, "Old-house node exists for perimeter regression")
+	if old_house == null:
+		return
+	var builder := old_house.get_node_or_null("LevelEnvironmentBuilder") as GreyboxLevelBuilder
+	_check(builder != null and builder.act_id == 4, "Old-house builder resolves for act 4")
+	if builder == null:
+		return
+
+	var left_main := builder.get_node_or_null("DindingKiri") as StaticBody3D
+	var right_main := builder.get_node_or_null("DindingKanan") as StaticBody3D
+	var left_extension := builder.get_node_or_null("DindingEkstensiSampingKiri") as StaticBody3D
+	var right_extension := builder.get_node_or_null("DindingEkstensiSampingKanan") as StaticBody3D
+	var rear_left := builder.get_node_or_null("DindingDapurKiri") as StaticBody3D
+	var rear_right := builder.get_node_or_null("DindingDapurKanan") as StaticBody3D
+	for wall: StaticBody3D in [left_main, right_main, left_extension, right_extension, rear_left, rear_right]:
+		_check(wall != null and _has_active_collision_shape(wall), "Old-house perimeter wall %s has an active collider" % (wall.name if wall != null else "<missing>"))
+
+	if left_main != null and left_extension != null and rear_left != null:
+		var main_size := _get_box_collision_size(left_main)
+		var extension_size := _get_box_collision_size(left_extension)
+		var rear_size := _get_box_collision_size(rear_left)
+		var main_end_z: float = left_main.position.z - main_size.z * 0.5
+		var extension_front_z: float = left_extension.position.z + extension_size.z * 0.5
+		var extension_rear_z: float = left_extension.position.z - extension_size.z * 0.5
+		var rear_wall_min_z: float = rear_left.position.z - rear_size.z * 0.5
+		var x_overlap_main: float = _interval_overlap(left_main.position.x - main_size.x * 0.5, left_main.position.x + main_size.x * 0.5, left_extension.position.x - extension_size.x * 0.5, left_extension.position.x + extension_size.x * 0.5)
+		var z_overlap_main: float = _interval_overlap(main_end_z, main_end_z + 0.2, extension_front_z - 0.2, extension_front_z)
+		var x_overlap_rear: float = _interval_overlap(left_extension.position.x - extension_size.x * 0.5, left_extension.position.x + extension_size.x * 0.5, rear_left.position.x - rear_size.x * 0.5, rear_left.position.x + rear_size.x * 0.5)
+		var z_overlap_rear: float = _interval_overlap(extension_rear_z, extension_rear_z + 0.2, rear_wall_min_z, rear_wall_min_z + 0.2)
+		_check(x_overlap_main > 0.15 and z_overlap_main > 0.05, "Left extension overlaps the main side wall without a corner seam")
+		_check(x_overlap_rear > 0.05 and z_overlap_rear > 0.05, "Left extension overlaps the rear kitchen wall")
+	if right_main != null and right_extension != null and rear_right != null:
+		var right_main_size := _get_box_collision_size(right_main)
+		var right_extension_size := _get_box_collision_size(right_extension)
+		var right_rear_size := _get_box_collision_size(rear_right)
+		var right_main_end_z: float = right_main.position.z - right_main_size.z * 0.5
+		var right_extension_front_z: float = right_extension.position.z + right_extension_size.z * 0.5
+		var right_extension_rear_z: float = right_extension.position.z - right_extension_size.z * 0.5
+		var right_rear_min_z: float = rear_right.position.z - right_rear_size.z * 0.5
+		var right_main_x_overlap: float = _interval_overlap(right_main.position.x - right_main_size.x * 0.5, right_main.position.x + right_main_size.x * 0.5, right_extension.position.x - right_extension_size.x * 0.5, right_extension.position.x + right_extension_size.x * 0.5)
+		var right_main_z_overlap: float = _interval_overlap(right_main_end_z, right_main_end_z + 0.2, right_extension_front_z - 0.2, right_extension_front_z)
+		var right_rear_x_overlap: float = _interval_overlap(right_extension.position.x - right_extension_size.x * 0.5, right_extension.position.x + right_extension_size.x * 0.5, rear_right.position.x - right_rear_size.x * 0.5, rear_right.position.x + right_rear_size.x * 0.5)
+		var right_rear_z_overlap: float = _interval_overlap(right_extension_rear_z, right_extension_rear_z + 0.2, right_rear_min_z, right_rear_min_z + 0.2)
+		_check(right_main_x_overlap > 0.15 and right_main_z_overlap > 0.05, "Right extension overlaps the main side wall without a corner seam")
+		_check(right_rear_x_overlap > 0.05 and right_rear_z_overlap > 0.05, "Right extension overlaps the rear kitchen wall")
+
+	var roof := builder.get_node_or_null("AtapDapurBelakang") as MeshInstance3D
+	var roof_mesh: BoxMesh = null
+	if roof != null:
+		roof_mesh = roof.mesh as BoxMesh
+	_check(roof_mesh != null and roof_mesh.size.x >= 14.4 and roof_mesh.size.z >= 5.5, "Kitchen roof covers the complete rear extension")
+	_check(roof != null and not _contains_collision_object(roof), "Kitchen roof remains visual-only")
+	var kitchen_floor := builder.get_node_or_null("LantaiLorongDapur") as StaticBody3D
+	var main_floor := builder.get_node_or_null("LantaiRuangTamu") as StaticBody3D
+	_check(kitchen_floor != null and _has_active_collision_shape(kitchen_floor), "Rear extension floor remains continuous and collidable")
+	if kitchen_floor != null and main_floor != null:
+		var kitchen_floor_size := _get_box_collision_size(kitchen_floor)
+		var main_floor_size := _get_box_collision_size(main_floor)
+		var floor_seam_overlap := _interval_overlap(
+			main_floor.position.z - main_floor_size.z * 0.5,
+			main_floor.position.z + main_floor_size.z * 0.5,
+			kitchen_floor.position.z - kitchen_floor_size.z * 0.5,
+			kitchen_floor.position.z + kitchen_floor_size.z * 0.5
+		)
+		_check(kitchen_floor_size.x >= 14.0 and floor_seam_overlap > 0.05, "Rear extension floor spans the full footprint and overlaps the main floor")
+	var rear_door := builder.get_node_or_null("PintuDapurBelakang") as StaticBody3D
+	_check(rear_door != null and rear_door.get("interaction_id") == "break_door" and _has_active_collision_shape(rear_door), "Kitchen exit door keeps its break_door interaction and collider")
+	var front_pivot := builder.get_node_or_null("PivotPintuUtamaRumahTua") as Node3D
+	var front_interaction := builder.get_node_or_null("InteraksiPintuUtamaRumahTua") as StaticBody3D
+	_check(front_pivot != null and front_pivot.position.is_equal_approx(Vector3(-0.86, 0.0, 5.12)), "Front-door pivot keeps its gameplay transform")
+	_check(front_interaction != null and front_interaction.get("interaction_id") == "open_old_front_door" and _has_active_collision_shape(front_interaction), "Front-door interaction keeps its ID and collider")
+	var rear_threshold := builder.get_node_or_null("PijakanKeluarDapurBelakang") as StaticBody3D
+	_check(rear_threshold != null and _has_active_collision_shape(rear_threshold), "Rear door threshold bridges to the escape path with collision")
+	for path_index in range(6):
+		var path_segment := builder.get_node_or_null("JalanSetapakBelakang_%d" % path_index) as StaticBody3D
+		_check(path_segment != null and _has_active_collision_shape(path_segment), "Escape path segment %d remains present and collidable" % path_index)
+	var road_exit := builder.get_node_or_null("ZonaKeluarJalanUtama") as Area3D
+	_check(road_exit != null and road_exit.get_node_or_null("CollisionShape3D") is CollisionShape3D, "Road exit trigger retains its collision shape after perimeter renovation")
+
+	await get_tree().physics_frame
+	await _check_wall_blocks_capsule(world, builder, Vector3(-8.2, 0.9, -7.6), Vector3(2.2, 0.0, 0.0), ["DindingEkstensiSampingKiri"], "Left side extension blocks a capsule-sized player probe")
+	await _check_wall_blocks_capsule(world, builder, Vector3(8.2, 0.9, -7.6), Vector3(-2.2, 0.0, 0.0), ["DindingEkstensiSampingKanan"], "Right side extension blocks a capsule-sized player probe")
+	await _check_wall_blocks_capsule(world, builder, Vector3(-8.2, 0.9, -10.45), Vector3(2.2, 0.0, 0.0), ["DindingEkstensiSampingKiri", "DindingDapurKiri"], "Rear-left corner blocks a capsule-sized player probe")
+	await _check_wall_blocks_capsule(world, builder, Vector3(8.2, 0.9, -10.45), Vector3(-2.2, 0.0, 0.0), ["DindingEkstensiSampingKanan", "DindingDapurKanan"], "Rear-right corner blocks a capsule-sized player probe")
+
+
+func _check_wall_blocks_capsule(world: Node3D, builder: GreyboxLevelBuilder, local_start: Vector3, local_motion: Vector3, expected_names: Array, description: String) -> void:
+	var probe := CharacterBody3D.new()
+	probe.name = "OldHousePerimeterProbe"
+	probe.collision_layer = 1
+	probe.collision_mask = 1
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.32
+	capsule.height = 1.7
+	var collision := CollisionShape3D.new()
+	collision.shape = capsule
+	probe.add_child(collision)
+	world.add_child(probe)
+	probe.global_position = builder.to_global(local_start)
+	await get_tree().physics_frame
+	var motion: Vector3 = builder.global_basis * local_motion
+	var hit := probe.move_and_collide(motion)
+	_check(hit != null, description)
+	if hit != null:
+		var hit_body := hit.get_collider() as Node
+		_check(hit_body != null and expected_names.has(hit_body.name), "%s hits the intended perimeter wall" % description)
+	probe.queue_free()
+	await get_tree().physics_frame
+
+
+func _get_box_collision_size(body: StaticBody3D) -> Vector3:
+	if body == null:
+		return Vector3.ZERO
+	var shape_node := body.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if shape_node == null:
+		return Vector3.ZERO
+	var box := shape_node.shape as BoxShape3D
+	return box.size if box != null else Vector3.ZERO
+
+
+func _interval_overlap(first_min: float, first_max: float, second_min: float, second_max: float) -> float:
+	return maxf(0.0, minf(first_max, second_max) - maxf(first_min, second_min))
 
 
 func _on_ending_requested() -> void:

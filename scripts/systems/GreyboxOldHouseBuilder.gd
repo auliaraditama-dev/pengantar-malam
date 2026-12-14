@@ -6,7 +6,8 @@ func _build_act() -> void:
 func _build_old_house() -> void:
 	# The front yard, room shell and porch share a continuous floor so the house reads as one building.
 	_make_box("LantaiRuangTamu", Vector3(0, -0.15, 0.25), Vector3(14.0, 0.3, 10.0), Color("#39343a"), true, "", "Periksa", null, "res://assets/textures/world/stone_pavers.png")
-	_make_box("LantaiLorongDapur", Vector3(0, -0.15, -7.7), Vector3(4.6, 0.3, 5.9), Color("#302d32"), true, "", "Periksa", null, "res://assets/textures/world/concrete_worn.png")
+	# The kitchen extension floor spans the full closed building footprint and overlaps the main floor slightly to avoid a seam.
+	_make_box("LantaiLorongDapur", Vector3(0, -0.15, -7.7), Vector3(14.0, 0.3, 6.05), Color("#302d32"), true, "", "Periksa", null, "res://assets/textures/world/concrete_worn.png")
 	_make_box("TerasDepanRumah", Vector3(0, -0.117, 6.3), Vector3(12.0, 0.24, 2.35), Color("#494147"), true, "", "Periksa", null, "res://assets/textures/world/stone_pavers.png")
 	var old_roof_block := _make_box("AtapPlafonRumahTua", Vector3(0.0, 3.6, -2.4), Vector3(14.4, 0.35, 17.6), Color("#282629"), false, "", "Periksa", null, "res://assets/textures/world/weathered_wood.png")
 	old_roof_block.visible = false
@@ -54,7 +55,11 @@ func _build_old_house() -> void:
 	_make_box("LorongKanan", Vector3(2.4, 1.5, -7.6), Vector3(0.2, 3.0, 5.8), Color("#403837"), true, "", "Periksa", null, "res://assets/textures/world/plaster_moss.png")
 	_make_box("DindingDapurKiri", Vector3(-4.7, 1.5, -10.5), Vector3(4.6, 3.0, 0.2), Color("#423b3a"), true, "", "Periksa", null, "res://assets/textures/world/plaster_moss.png")
 	_make_box("DindingDapurKanan", Vector3(4.7, 1.5, -10.5), Vector3(4.6, 3.0, 0.2), Color("#423b3a"), true, "", "Periksa", null, "res://assets/textures/world/plaster_moss.png")
-	# Tutup celah 1,5 m di kiri/kanan daun pintu belakang; sisakan bukaan persis selebar pintu.
+	# Close the two side gaps between the main shell and the narrower kitchen corridor.
+	# Each 0.40 m-thick connector overlaps the main side wall by 0.10 m and the rear wall by 0.10 m.
+	_make_box("DindingEkstensiSampingKiri", Vector3(-7.1, 1.5, -7.575), Vector3(0.4, 3.0, 5.85), Color("#403837"), true, "", "Periksa", null, "res://assets/textures/world/plaster_moss.png")
+	_make_box("DindingEkstensiSampingKanan", Vector3(7.1, 1.5, -7.575), Vector3(0.4, 3.0, 5.85), Color("#403837"), true, "", "Periksa", null, "res://assets/textures/world/plaster_moss.png")
+	# Tutup celah di kedua sisi daun pintu belakang; sisakan bukaan persis selebar pintu.
 	var kitchen_back_fill_left := _make_box("DindingDapurSisiPintuKiri", Vector3(-1.68, 1.5, -10.5), Vector3(1.56, 3.0, 0.2), Color("#423b3a"), true, "", "Periksa", null, "res://assets/textures/world/plaster_moss.png")
 	var kitchen_back_fill_right := _make_box("DindingDapurSisiPintuKanan", Vector3(1.68, 1.5, -10.5), Vector3(1.56, 3.0, 0.2), Color("#423b3a"), true, "", "Periksa", null, "res://assets/textures/world/plaster_moss.png")
 	var kitchen_back_lintel := _make_box("AmbangAtasPintuDapurBelakang", Vector3(0.0, 2.6, -10.5), Vector3(1.8, 0.8, 0.2), Color("#423b3a"), true, "", "Periksa", null, "res://assets/textures/world/plaster_moss.png")
@@ -218,17 +223,35 @@ func _build_old_house_architecture_details() -> void:
 		var right_rib := _make_visual_box("RusukGentengRumahTuaKanan_%d" % rib_index, Vector3(right_x, right_y, -0.1), Vector3(0.045, 0.035, 11.95), Color("#493735"))
 		right_rib.rotation.z = -roof_pitch
 
-	# Atap seng tua menutup sayap dapur belakang tanpa menyentuh pintu atau jalur lari.
+	# The kitchen roof now covers the full 14 m rear extension, including both side wings.
 	var kitchen_roof_pitch: float = deg_to_rad(-5.6)
-	var kitchen_roof := _make_visual_box("AtapDapurBelakang", Vector3(0.0, 3.26, -8.3), Vector3(5.25, 0.16, 5.35), Color("#393333"), null, "res://assets/textures/world/corrugated_rust.png")
+	var kitchen_roof := _make_visual_box("AtapDapurBelakang", Vector3(0.0, 3.26, -8.3), Vector3(14.8, 0.16, 5.55), Color("#393333"), null, "res://assets/textures/world/corrugated_rust.png")
 	kitchen_roof.rotation.x = kitchen_roof_pitch
-	_make_visual_box("LisAtapBelakangDapur", Vector3(0.0, 3.0, -10.98), Vector3(5.4, 0.14, 0.16), Color("#473a35"))
-	for roof_edge_x: float in [-2.62, 2.62]:
-		_make_visual_box("LisSampingAtapDapur_%s" % roof_edge_x, Vector3(roof_edge_x, 3.26, -8.3), Vector3(0.12, 0.12, 5.25), Color("#4a3b36"))
-	for corrugation_index in range(11):
-		var corrugation_x: float = -2.35 + float(corrugation_index) * 0.47
-		var corrugation := _make_visual_box("RusukSengAtapDapur_%02d" % corrugation_index, Vector3(corrugation_x, 3.27, -8.3), Vector3(0.035, 0.035, 5.2), Color("#51413b"))
+	_make_visual_box("LisAtapBelakangDapur", Vector3(0.0, 3.0, -11.03), Vector3(14.85, 0.14, 0.16), Color("#473a35"))
+	for roof_edge_x: float in [-7.36, 7.36]:
+		_make_visual_box("LisSampingAtapDapur_%s" % roof_edge_x, Vector3(roof_edge_x, 3.26, -8.3), Vector3(0.12, 0.12, 5.5), Color("#4a3b36"))
+		_make_visual_box("TalangAtapDapur_%s" % roof_edge_x, Vector3(roof_edge_x, 3.02, -8.3), Vector3(0.18, 0.16, 5.45), Color("#343638"))
+	for corrugation_index in range(27):
+		var corrugation_x: float = -6.5 + float(corrugation_index) * 0.5
+		var corrugation := _make_visual_box("RusukSengAtapDapur_%02d" % corrugation_index, Vector3(corrugation_x, 3.27, -8.3), Vector3(0.035, 0.035, 5.4), Color("#51413b"))
 		corrugation.rotation.x = kitchen_roof_pitch
+	for rafter_index in range(5):
+		var rafter_x: float = -6.0 + float(rafter_index) * 3.0
+		var rafter := _make_visual_box("BalokRangkaAtapDapur_%d" % rafter_index, Vector3(rafter_x, 3.12, -8.3), Vector3(0.14, 0.16, 5.25), Color("#3c302c"), null, "res://assets/textures/world/weathered_wood.png")
+		rafter.rotation.x = kitchen_roof_pitch
+
+	# Exterior reinforcement and moss follow the new continuous side-wall connectors.
+	for wall_side: float in [-1.0, 1.0]:
+		for brace_index in range(3):
+			var brace_z: float = -5.45 - float(brace_index) * 2.0
+			_make_visual_box("BalokPenguatEkstensi_%s_%d" % [int(wall_side), brace_index], Vector3(wall_side * 7.325, 1.5, brace_z), Vector3(0.08, 2.75, 0.14), Color("#392e2a"), null, "res://assets/textures/world/weathered_wood.png")
+		for moss_index in range(3):
+			var moss_z: float = -5.9 - float(moss_index) * 1.65
+			_make_visual_box("LumutEkstensiSamping_%s_%d" % [int(wall_side), moss_index], Vector3(wall_side * 7.315, 0.62, moss_z), Vector3(0.025, 0.72, 0.84), Color("#40463e"), null, "res://assets/textures/world/plaster_moss.png")
+		_make_visual_box("PondasiEkstensiSamping_%s" % int(wall_side), Vector3(wall_side * 7.315, 0.28, -7.6), Vector3(0.04, 0.44, 5.72), Color("#514f4b"), null, "res://assets/textures/world/concrete_worn.png")
+
+	# A small threshold bridges the rear door sill to the first escape-path segment.
+	_make_box("PijakanKeluarDapurBelakang", Vector3(0.0, -0.055, -11.08), Vector3(3.1, 0.11, 1.25), Color("#3b342b"), true, "", "Periksa", null, "res://assets/textures/world/stone_pavers.png")
 
 	# Beton kusam, balok kayu, dan lembap mempertegas perimeter tanpa mengubah collision aslinya.
 	for wall_side: float in [-1.0, 1.0]:
