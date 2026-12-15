@@ -69,6 +69,12 @@ func build_radio() -> AudioStreamPlayer3D:
 		radio.stream = load(radio_path) as AudioStream
 	if radio.stream == null:
 		radio.stream = AudioManager.get_audio_fallback("ambience", "radio_tv.ogg")
+	if radio.stream is AudioStreamOggVorbis:
+		(radio.stream as AudioStreamOggVorbis).loop = true
+	elif radio.stream is AudioStreamWAV:
+		(radio.stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+		(radio.stream as AudioStreamWAV).loop_begin = 0
+		(radio.stream as AudioStreamWAV).loop_end = int((radio.stream as AudioStreamWAV).data.size() / 2)
 	output_root.add_child(radio)
 	if radio.stream != null:
 		radio.play()

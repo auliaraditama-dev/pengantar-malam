@@ -9,12 +9,20 @@ var _sfx_order_counter: int = 0
 var _fallback_stream_cache: Dictionary = {}
 
 
+func _process(_delta: float) -> void:
+	# Keep the selected world ambience alive if a decoder or stream ends unexpectedly.
+	if not _ambience_file_name.is_empty() and is_instance_valid(_ambience_player):
+		if _ambience_player.stream != null and not _ambience_player.playing:
+			_ambience_player.play()
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if not GameManager.game_reset.is_connected(stop_all):
 		GameManager.game_reset.connect(stop_all)
 	_ambience_player = AudioStreamPlayer.new()
 	_ambience_player.name = "AmbiencePlayer"
+	_ambience_player.finished.connect(_on_ambience_finished)
 	add_child(_ambience_player)
 	for index in range(8):
 		var player := AudioStreamPlayer.new()
@@ -89,10 +97,16 @@ func set_ambience(file_name: String) -> void:
 		next_stream = _get_fallback_stream("ambience", requested_file)
 	if next_stream == null:
 		return
+	if next_stream is AudioStreamOggVorbis:
+		(next_stream as AudioStreamOggVorbis).loop = true
+	elif next_stream is AudioStreamWAV and requested_file.get_base_dir().ends_with("ambience"):
+		(next_stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+		(next_stream as AudioStreamWAV).loop_begin = 0
+		(next_stream as AudioStreamWAV).loop_end = int((next_stream as AudioStreamWAV).data.size() / 2)
 	_ambience_player.stream = next_stream
 	_ambience_player.volume_db = -26.0 if "radio" in requested_file.to_lower() else (-20.0 if next_stream is AudioStreamWAV else 0.0)
-	_ambience_player.play()
 	_ambience_file_name = requested_file
+	_ambience_player.play()
 
 
 func set_ambience_pitch_scale(pitch_scale: float) -> void:
@@ -116,6 +130,13 @@ func stop_all() -> void:
 			player.stream = null
 		if index < _sfx_priorities.size():
 			_sfx_priorities[index] = 0
+
+
+func _on_ambience_finished() -> void:
+	if _ambience_file_name.is_empty() or not is_instance_valid(_ambience_player):
+		return
+	if _ambience_player.stream != null and not _ambience_player.playing:
+		_ambience_player.play()
 
 
 func _on_sfx_finished(index: int) -> void:

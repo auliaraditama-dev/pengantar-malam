@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/detak_jam.ogg-a66fb45844d96f682fe16b299c89f2d
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

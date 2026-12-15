@@ -115,6 +115,27 @@ func _build_top_bar() -> Control:
 	bar.custom_minimum_size = Vector2(0, 30)
 	bar.add_theme_constant_override("separation", 12)
 
+	var mark := PanelContainer.new()
+	mark.custom_minimum_size = Vector2(32, 28)
+	mark.add_theme_stylebox_override("panel", _make_style(COLOR_PANEL_LIGHT, COLOR_LINE, 1, 3))
+	var mark_text := _make_label("PM", 12, COLOR_TEXT, true)
+	mark_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mark_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mark.add_child(mark_text)
+	bar.add_child(mark)
+
+	var brand := _make_label("PENGANTAR MALAM", 11, COLOR_TEXT, true)
+	brand.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bar.add_child(brand)
+
+	var divider := _make_label("/", 12, COLOR_DIM)
+	divider.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bar.add_child(divider)
+
+	var edition := _make_label("SHIFT TERAKHIR", 10, COLOR_MUTED, true)
+	edition.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bar.add_child(edition)
+
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
@@ -123,6 +144,7 @@ func _build_top_bar() -> Control:
 	build_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bar.add_child(build_label)
 	return bar
+
 
 func _build_hero() -> Control:
 	_hero_column = VBoxContainer.new()
