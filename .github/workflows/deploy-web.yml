@@ -1,4 +1,4 @@
-name: Export Web & Deploy to GitHub Pages
+name: Export Web & Deploy to GitHub Pages + Vercel
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -34,10 +34,21 @@ jobs:
         run: |
           PROJECT_DIR=$(dirname "$(find . -maxdepth 2 -name "project.godot" | head -n 1)")
           cd "$PROJECT_DIR"
-          ls -la export_presets.cfg
           godot --headless --import
           mkdir -p "$GITHUB_WORKSPACE/build/web"
           godot --headless --export-release "Web" "$GITHUB_WORKSPACE/build/web/index.html"
+
+      - name: Push web build to web-dist branch (for Vercel)
+        run: |
+          cd "$GITHUB_WORKSPACE/build/web"
+          git init
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "Deploy web build"
+          git branch -M web-dist
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git push -f origin web-dist
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
